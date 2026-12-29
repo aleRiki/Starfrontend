@@ -32,7 +32,7 @@ import { Landscape } from './landscape';
 
 export type PanelState =
   | { kind: 'listo'; overview: DashboardOverview; loadedAt: number }
-  | { kind: 'sin-acceso' }
+  | { kind: 'sin-acceso'; canAdminister?: boolean }
   | { kind: 'error'; message: string };
 
 interface PanelData {
@@ -49,6 +49,7 @@ interface PanelData {
   views: ReturnType<typeof viewsFor>;
   view: ViewId;
   canEditGoals: boolean;
+  canAdminister: boolean;
   /** Cuándo pidió la web estos datos. */
   loadedAt: number;
 }
@@ -98,14 +99,19 @@ export function PanelShell({
   state: PanelState;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   if (state.kind === 'listo')
     return (
       <ReadyShell overview={state.overview} loadedAt={state.loadedAt}>
         {children}
       </ReadyShell>
     );
+  const admin = state.kind === 'sin-acceso' && state.canAdminister === true;
+  // Con todos los locales cerrados, quien administra debe poder reabrirlos.
+  if (admin && ADMIN_PAGES.some(({ href }) => href === pathname))
+    return <Frame admin>{children}</Frame>;
   return (
-    <Frame>
+    <Frame admin={admin}>
       {state.kind === 'error' && <AutoRefresh />}
       <section
         className="portada estado"
@@ -130,8 +136,9 @@ export function PanelShell({
             <>
               <h1>No hay locales disponibles</h1>
               <p className="frase">
-                Tu cuenta todavía no tiene locales asignados. Pide al
-                administrador que revise tu acceso.
+                {admin
+                  ? 'No hay ningún local abierto. Créalo o reábrelo desde Locales.'
+                  : 'Tu cuenta todavía no tiene locales asignados. Pide al administrador que revise tu acceso.'}
               </p>
               <LogoutButton />
             </>
@@ -175,6 +182,7 @@ function ReadyShell({
       views,
       view: view?.id ?? 'ceo',
       canEditGoals: Boolean(overview.canEditGoals) && view?.id === 'ceo',
+      canAdminister: Boolean(overview.canAdminister) && view?.id === 'ceo',
       loadedAt,
     };
   }, [overview, loadedAt, requested, requestedView]);
@@ -184,7 +192,9 @@ function ReadyShell({
   return (
     <PanelContext value={data}>
       <AutoRefresh />
-      <Frame nav>{outside ? <OutsideView /> : children}</Frame>
+      <Frame nav admin={data.canAdminister}>
+        {outside ? <OutsideView /> : children}
+      </Frame>
     </PanelContext>
   );
 }
@@ -211,12 +221,17 @@ function OutsideView() {
 
 function Frame({
   nav = false,
+  admin = false,
   children,
 }: {
   nav?: boolean;
+  /** Muestra también las páginas de administración. */
+  admin?: boolean;
   children: React.ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
+  const hasMenu = nav || admin;
   return (
     <div className="paneles">
       <a className="saltar" href="#contenido">
@@ -226,22 +241,27 @@ function Frame({
         <div className="tope">
           <Brand />
           <span className="demo">Datos demo</span>
-          {nav && (
+          {hasMenu && (
             <button
               type="button"
               className="abrir"
               aria-haspopup="dialog"
               onClick={() => dialog.current?.showModal()}
             >
-              Paneles
+              {admin ? 'Menú' : 'Paneles'}
             </button>
           )}
         </div>
         <div className="franjas" aria-hidden="true" />
-        {nav && (
-          <nav className="lateral" aria-label="Paneles">
-            <PanelList />
-          </nav>
+        {hasMenu && (
+          <div className="lateral">
+            {nav && (
+              <nav aria-label="Paneles">
+                <PanelList />
+              </nav>
+            )}
+            {admin && <AdminList />}
+          </div>
         )}
         <LogoutButton />
       </header>
@@ -252,18 +272,23 @@ function Frame({
           <p>Entorno local de prueba. Las cifras son inventadas.</p>
         </footer>
       </main>
-      {nav && (
-        <dialog ref={dialog} aria-label="Paneles">
+      {hasMenu && (
+        <dialog ref={dialog} aria-label={admin ? 'Menú' : 'Paneles'}>
           <div className="cab">
-            <h2>Paneles</h2>
+            <h2>{admin ? 'Menú' : 'Paneles'}</h2>
             <span className="demo">Datos demo</span>
-            <button type="button" onClick={() => dialog.current?.close()}>
+            <button type="button" onClick={close}>
               Cerrar
             </button>
           </div>
-          <nav aria-label="Paneles">
-            <PanelList onNavigate={() => dialog.current?.close()} />
-          </nav>
+          <div className="secciones">
+            {nav && (
+              <nav aria-label="Paneles">
+                <PanelList onNavigate={close} />
+              </nav>
+            )}
+            {admin && <AdminList onNavigate={close} />}
+          </div>
           <LogoutButton />
         </dialog>
       )}
@@ -311,6 +336,34 @@ function PanelList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+const ADMIN_PAGES = [
+  { name: 'Locales', href: '/locales' },
+  { name: 'Personas', href: '/personas' },
+] as const;
+
+function AdminList({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const hrefFor = usePanelHref();
+  return (
+    <nav aria-label="Administración">
+      <p className="rotulo">Administración</p>
+      <ul>
+        {ADMIN_PAGES.map(({ name, href }) => (
+          <li key={href} className="admin">
+            <Link
+              href={hrefFor(href)}
+              onClick={onNavigate}
+              aria-current={pathname === href ? 'page' : undefined}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function Neighbours() {
   const pathname = usePathname();
   const hrefFor = usePanelHref();
@@ -347,7 +400,7 @@ function LogoutButton() {
 }
 
 /** Primera sección de cada panel. Comparte nombre entre páginas para que una se transforme en la otra. */
-function Stage({
+export function Stage({
   panel,
   className = 'portada',
   leaving = false,

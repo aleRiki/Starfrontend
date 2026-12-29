@@ -1,5 +1,6 @@
 // API falsa para las pruebas de pantalla. El token recibido elige el escenario.
 import http from 'node:http';
+import { administration } from './fake-administration.mjs';
 import { asRole, full, overview, six } from './fake-data.mjs';
 
 const failedOnce = new Set();
@@ -49,11 +50,17 @@ http
       });
       return;
     }
+    if (administration(request, send)) return;
     // Como la API real: cualquier otra dirección no existe.
     if (request.url !== '/demo-dashboard/overview') return send(404);
 
     const token = (request.headers.authorization ?? '').replace('Bearer ', '');
     calls.set(token, (calls.get(token) ?? 0) + 1);
+    if (token.startsWith('admin-vacio')) return send(403);
+    if (token.startsWith('admin-cerrado'))
+      return send(200, { ...overview([]), canAdminister: true });
+    if (token.startsWith('admin'))
+      return send(200, { ...full, canAdminister: true });
     if (token.startsWith('ok')) return send(200, withSaved(full, token));
     if (token === 'seis') return send(200, { ...six, canEditGoals: true });
     if (token === 'ventas')

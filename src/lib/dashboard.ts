@@ -65,6 +65,8 @@ export interface DashboardOverview {
   /** Paneles que la API autoriza a esta cuenta. */
   panels: PanelId[];
   canEditGoals?: boolean;
+  /** Puede crear locales e invitar a personas. */
+  canAdminister?: boolean;
   totals: {
     sales: number;
     purchases?: number;

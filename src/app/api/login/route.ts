@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { apiUrl } from '@/lib/api-url';
 import { fromAnotherSite } from '@/lib/same-origin';
+import { setSession } from '@/lib/session';
 
 export async function POST(request: Request) {
   if (fromAnotherSite(request))
@@ -68,12 +69,6 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set('apiword_access_token', result.access_token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 12,
-  });
+  setSession(response, result.access_token);
   return response;
 }

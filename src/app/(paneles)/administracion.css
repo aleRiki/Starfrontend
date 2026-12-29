@@ -1,0 +1,449 @@
+/* Administración: Locales, Personas, sus ventanas y la página de la persona invitada */
+.menu .rotulo {
+  padding: 20px 20px 6px;
+  color: var(--celeste);
+  font-size: 14px;
+}
+/* En el celular: los paneles arriba y la administración, más baja, debajo */
+.secciones {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--noche);
+}
+dialog .rotulo {
+  padding: 12px 16px 6px;
+  color: var(--celeste);
+  font-size: 15px;
+}
+dialog ul:has(.admin) {
+  height: auto;
+}
+dialog li.admin a {
+  min-height: 64px;
+  background: var(--azul);
+  color: #fff;
+  font-size: 20px;
+}
+dialog li.admin + li.admin {
+  border-left: 1px solid var(--noche);
+}
+.menu li.admin a::before {
+  border-radius: 2px;
+  background: var(--celeste);
+}
+.gestion .cabeza {
+  align-items: start;
+  margin-bottom: 22px;
+}
+.gestion section > .boton,
+.gestion .cabeza > .boton {
+  margin-top: 0;
+}
+.paneles main > .gestion {
+  --paisaje: 72px;
+  padding-bottom: 104px;
+}
+.enlace {
+  min-height: 44px;
+  color: var(--azul);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.enlace.peligro {
+  color: #96321f;
+}
+.boton.lleno.peligro {
+  border-color: #96321f;
+  background: #96321f;
+}
+.hecho {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-left: 5px solid #2b7048;
+  border-radius: 0 8px 8px 0;
+  background: #e3efe6;
+}
+.empresa {
+  margin-bottom: 26px;
+}
+.empresa > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.empresa > header p {
+  color: var(--tinta-2);
+  font-size: 15px;
+}
+.empresa > header .boton {
+  margin-left: auto;
+}
+.lista {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.lista th,
+.lista td {
+  padding: 12px 9px;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.lista thead th {
+  padding-block: 9px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--tinta-2);
+  font-size: 14px;
+}
+.lista tbody tr + tr > * {
+  border-top: 1px solid #e6ebe7;
+}
+.lista tbody th b {
+  display: block;
+  font-weight: 600;
+}
+.lista small {
+  display: block;
+  color: var(--tinta-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lista .fin {
+  text-align: right;
+}
+.lista .fin small {
+  max-width: 24ch;
+  margin-left: auto;
+}
+.gestion .sello {
+  white-space: nowrap;
+}
+.sello.gris {
+  background: #e6ebe9;
+  color: #3f4d4b;
+}
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+}
+.filtros label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.filtros input,
+.filtros select,
+.dato :is(input:not([type='radio'], [type='checkbox']), select),
+.enlace-nuevo input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 5px;
+  padding: 0 12px;
+  border: 1px solid #75898c;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--tinta);
+  font-size: 16px;
+  font-weight: 400;
+}
+.filtros .buscar {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.cuenta {
+  margin-left: auto;
+  padding-bottom: 10px;
+  color: var(--tinta-2);
+  font-size: 15px;
+}
+.vacio {
+  padding: 34px 20px;
+  text-align: center;
+}
+.vacio p {
+  max-width: 46ch;
+  margin: 6px auto 14px;
+  color: var(--tinta-2);
+}
+
+/* Un punto por panel, con el color que ya tiene en el menú */
+.ve,
+.paneles .hoja .ve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  height: auto;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.ve li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.ve li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.ve li.no {
+  color: #5f6b69;
+  text-decoration: line-through;
+}
+.ve li.no::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #8a9896;
+}
+
+/* Primeros pasos */
+.pasos {
+  display: grid;
+  gap: 12px;
+  counter-reset: paso;
+}
+.pasos li {
+  counter-increment: paso;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: start;
+  padding: 18px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: #fff;
+}
+.pasos li::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e6ebe9;
+  font: 600 20px var(--titulo);
+}
+.pasos li[aria-current]::before {
+  background: var(--sol);
+}
+.pasos li.listo::before {
+  content: '✓';
+  background: #dcebe0;
+  color: #1f5936;
+}
+.pasos p {
+  color: var(--tinta-2);
+}
+.pasos .boton {
+  margin-top: 12px;
+}
+
+/* Campos y ventanas */
+.paneles .hoja ul {
+  display: block;
+  height: auto;
+}
+.hoja .titulo {
+  align-items: start;
+}
+.hoja .titulo .boton {
+  flex: none;
+}
+.dato > label,
+.dato > legend,
+.enlace-nuevo label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dato small {
+  display: block;
+  margin-top: 4px;
+  color: var(--tinta-2);
+  font-size: 14px;
+  font-weight: 400;
+}
+.dato .mal {
+  display: block;
+  margin-top: 6px;
+  color: #96321f;
+  font-size: 15px;
+  font-weight: 600;
+}
+.paneles .dato [aria-invalid='true'] {
+  border: 2px solid #96321f;
+}
+.resumen-mal {
+  padding: 12px 14px;
+  border-left: 5px solid #96321f;
+  background: #faebe7;
+}
+.paneles .resumen-mal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: #7a2616;
+  font: 600 16px/1.4 var(--texto);
+  text-decoration: underline;
+}
+.opciones {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.hoja .opcion {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 12px 14px;
+  border: 1px solid #a9b7b5;
+  border-radius: 8px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.hoja :is(.opcion, .casillas) input {
+  width: 20px;
+  min-height: 0;
+  height: 20px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--azul);
+}
+.opcion:has(:checked) {
+  border-color: var(--azul);
+  background: #eef4f5;
+  box-shadow: inset 0 0 0 1px var(--azul);
+}
+.opcion b {
+  font-weight: 600;
+}
+.casillas {
+  display: grid;
+  margin: 6px 0 0 14px;
+}
+.hoja .casillas label {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 10px;
+  font-weight: 400;
+}
+.hoja .acciones {
+  align-items: center;
+}
+.hoja .acciones .enlace {
+  margin-left: auto;
+}
+.hoja .sub {
+  margin-top: 12px;
+}
+.enlace-nuevo {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.enlace-nuevo label {
+  margin-bottom: -10px;
+}
+
+/* La persona invitada */
+.invitacion .nombre {
+  margin-top: 10px;
+  font: 600 32px/1.05 var(--titulo);
+}
+.invitacion section h1 {
+  font: 600 27px/1.15 var(--titulo);
+}
+.invitacion .rol {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eef4f5;
+}
+.invitacion form {
+  margin-bottom: 0;
+}
+.invitacion .acciones .boton {
+  flex: 1;
+}
+.dos {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 560px) {
+  .dos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1100px) {
+  .lista th,
+  .lista td {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 699px) {
+  .lista,
+  .lista :is(tbody, th, td) {
+    display: block;
+  }
+  .lista thead {
+    display: none;
+  }
+  .lista tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+  }
+  .lista tbody :is(th, td) {
+    grid-column: 1;
+    padding: 0;
+  }
+  .lista tbody tr + tr > * {
+    border: 0;
+  }
+  .lista tbody tr + tr {
+    border-top: 1px solid #e6ebe7;
+  }
+  .lista tbody :is(th, td:nth-child(2), td:nth-child(3)) {
+    grid-column: 1 / -1;
+  }
+  .lista tbody .fin {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: center;
+  }
+  .cuenta {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .filtros .buscar {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .gestion .cabeza > .boton,
+  .hoja .acciones .boton {
+    width: 100%;
+  }
+  .empresa > header .boton,
+  .hoja .acciones .enlace {
+    margin-left: 0;
+  }
+}

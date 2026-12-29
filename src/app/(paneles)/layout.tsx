@@ -8,7 +8,10 @@ import {
 } from '@/components/panel-shell';
 import { apiUrl } from '@/lib/api-url';
 import type { DashboardOverview } from '@/lib/dashboard';
+import { loadAdministration } from '@/lib/load-administration';
+import { SESSION_COOKIE } from '@/lib/session';
 import './paneles.css';
+import './administracion.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +27,7 @@ export default function PanelsLayout({
 
 /** Pide los datos una sola vez: el layout no se vuelve a ejecutar al cambiar de panel. */
 async function Session({ children }: { children: React.ReactNode }) {
-  const token = (await cookies()).get('apiword_access_token')?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return <LoginForm />;
   const state = await loadState(token);
   // No se puede borrar la cookie al renderizar: se muestra la entrada y el nuevo acceso la sustituye.
@@ -43,7 +46,12 @@ async function loadState(
     });
     if (response.status === 401) return 'sesion-caducada';
     // La API responde 403 cuando la cuenta no tiene locales asignados.
-    if (response.status === 403) return { kind: 'sin-acceso' };
+    // Quien administra una organización sin paneles todavía puede prepararla.
+    if (response.status === 403)
+      return {
+        kind: 'sin-acceso',
+        canAdminister: typeof (await loadAdministration()) === 'object',
+      };
     if (!response.ok)
       return {
         kind: 'error',
@@ -52,7 +60,7 @@ async function loadState(
     const overview = (await response.json()) as DashboardOverview;
     return overview.venues.length
       ? { kind: 'listo', overview, loadedAt: Date.now() }
-      : { kind: 'sin-acceso' };
+      : { kind: 'sin-acceso', canAdminister: overview.canAdminister };
   } catch {
     return {
       kind: 'error',
