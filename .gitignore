@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+*.log
+.DS_Store
+.vercel/
+
+# Claves y configuración propia: solo se sube el ejemplo
+.env*
+!.env.example

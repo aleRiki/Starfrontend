@@ -1,0 +1,22 @@
+# Solo la web. El backend se levanta desde su propio repositorio (api).
+name: starfrontend
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      # Desde el contenedor, la computadora se llama host.docker.internal.
+      API_BASE_URL: ${WEB_API_BASE_URL:-http://host.docker.internal:3100}
+      # Sin esto, Next escucharía solo en el nombre del contenedor y el healthcheck fallaría.
+      HOSTNAME: 0.0.0.0
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '127.0.0.1:${WEB_LOCAL_PORT:-3005}:3000'
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 10s

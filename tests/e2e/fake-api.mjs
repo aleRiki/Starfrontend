@@ -1,0 +1,79 @@
+// API falsa para las pruebas de pantalla. El token recibido elige el escenario.
+import http from 'node:http';
+import { asRole, full, overview, six } from './fake-data.mjs';
+
+const failedOnce = new Set();
+const calls = new Map();
+/** Objetivos guardados por cada token, para que las pruebas no se mezclen. */
+const savedGoals = new Map();
+const withSaved = (overview, token) => ({
+  ...overview,
+  venues: overview.venues.map((venue) => ({
+    ...venue,
+    goals: savedGoals.get(`${token} ${venue.id}`) ?? venue.goals,
+  })),
+});
+
+http
+  .createServer((request, response) => {
+    const send = (status, body = {}) => {
+      response.writeHead(status, { 'content-type': 'application/json' });
+      response.end(JSON.stringify(body));
+    };
+    if (request.url === '/health') return send(200);
+    if (request.url.startsWith('/__calls/'))
+      return send(200, { calls: calls.get(request.url.slice(9)) ?? 0 });
+    if (request.url === '/auth/login') return send(200, { access_token: 'ok' });
+    const goalsOf = /^\/demo-dashboard\/venues\/(\d+)\/goals$/.exec(
+      request.url,
+    );
+    if (goalsOf && request.method === 'PUT') {
+      const token = request.headers.authorization.replace('Bearer ', '');
+      let body = '';
+      request.on('data', (chunk) => (body += chunk));
+      request.on('end', () => {
+        if (token.includes('falla')) return send(500);
+        if (!token.startsWith('ok')) return send(403);
+        const goals = JSON.parse(body);
+        savedGoals.set(`${token} ${goalsOf[1]}`, goals);
+        send(200, goals);
+      });
+      return;
+    }
+    // Como la API real: cualquier otra dirección no existe.
+    if (request.url !== '/demo-dashboard/overview') return send(404);
+
+    const token = (request.headers.authorization ?? '').replace('Bearer ', '');
+    calls.set(token, (calls.get(token) ?? 0) + 1);
+    if (token.startsWith('ok')) return send(200, withSaved(full, token));
+    if (token === 'seis') return send(200, { ...six, canEditGoals: true });
+    if (token === 'ventas')
+      return send(200, asRole(['resumen', 'ventas', 'salon']));
+    if (token === 'finanzas')
+      return send(200, asRole(['resumen', 'compras', 'ganancia', 'caja']));
+    if (token === 'pierde') return send(200, overview([full.venues[1]]));
+    if (token === 'uno') return send(200, overview([full.venues[0]]));
+    if (token === 'huecos')
+      return send(
+        200,
+        overview([
+          {
+            ...full.venues[0],
+            daily: full.venues[0].daily.filter(
+              (day) => day.date !== '2026-11-10',
+            ),
+          },
+        ]),
+      );
+    if (token === 'vacio') return send(200, overview([]));
+    if (token === 'lento') return setTimeout(() => send(200, full), 2_500);
+    if (token === 'caida') return request.socket.destroy();
+    if (token.startsWith('recupera') && failedOnce.has(token))
+      return send(200, full);
+    if (token.startsWith('recupera')) {
+      failedOnce.add(token);
+      return send(500);
+    }
+    return send(Number(token) || 401);
+  })
+  .listen(Number(process.env.FAKE_API_PORT ?? 3199), '127.0.0.1');
