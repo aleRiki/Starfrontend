@@ -97,20 +97,23 @@ test('en pantallas grandes todo comparte los mismos bordes', async ({
       await openAs(page, 'ok', path);
       await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
       const edges = await page.evaluate(() =>
-        ['.portada', '.resto', '.seguir', '.pie'].map((selector) => {
-          const node = document.querySelector(selector)!;
-          const box = node.getBoundingClientRect();
-          const style = getComputedStyle(node);
-          return [
-            Math.round(box.left + parseFloat(style.paddingLeft)),
-            Math.round(box.right - parseFloat(style.paddingRight)),
-          ].join('-');
-        }),
+        [...document.querySelectorAll('.portada, .resto, .seguir, .pie')].map(
+          (node) => {
+            const box = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            return [
+              Math.round(box.left + parseFloat(style.paddingLeft)),
+              Math.round(box.right - parseFloat(style.paddingRight)),
+            ].join('-');
+          },
+        ),
       );
       expect(new Set(edges).size, `${name} a ${width}: ${edges}`).toBe(1);
       const [left, right] = edges[0].split('-').map(Number);
       const chart = (await page
-        .locator('.mes, .parrilla, .cajones, .sala, .cascada')
+        .locator(
+          '.mes, .kpis, .cajones, .sala, .portada:not(.tablero) .cascada',
+        )
         .first()
         .boundingBox())!;
       expect(Math.abs(chart.x - left)).toBeLessThanOrEqual(1);

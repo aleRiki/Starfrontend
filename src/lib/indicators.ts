@@ -191,3 +191,24 @@ export function readingsOf(
     );
   return readings;
 }
+
+/** Marcas redondas de un eje que siempre incluye el cero. */
+export function axisOf(values: readonly number[]): number[] {
+  const top = Math.max(0, ...values);
+  const bottom = Math.min(0, ...values);
+  if (top === bottom) return [0, 1];
+  const rough = (top - bottom) / 4;
+  const unit = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].find((n) => n * unit >= rough)! * unit;
+  const first = Math.floor(bottom / step);
+  const last = Math.ceil(top / step);
+  // «+ 0» evita el cero negativo.
+  return Array.from(
+    { length: last - first + 1 },
+    (_, index) => (first + index) * step + 0,
+  );
+}
+
+/** Ventas de siete días antes; la primera semana no tiene con qué compararse. */
+export const weekBefore = (days: DaySummary[]): Array<number | null> =>
+  days.map((_, index) => (index < 7 ? null : days[index - 7].sales));

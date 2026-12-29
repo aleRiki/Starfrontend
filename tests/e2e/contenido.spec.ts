@@ -123,13 +123,13 @@ test('Ventas: promedio y ticket de cada día de la semana, turnos y locales', as
   await expect(page.locator('.linea')).toHaveCount(0);
   await expect(page.locator('.col')).toHaveCount(7);
 
-  const shifts = await text(page, '.resto section:nth-child(1)');
+  const shifts = await text(page, '.tarjeta:has(h2:text-is("Por turno"))');
   for (const index of [0, 1])
     expect(shifts).toContain(
       `${centro.shifts[index].name} ${money(sum(venues.map((venue) => venue.shifts[index].sales)))}`,
     );
   await page.getByText('Ver los turnos de cada local').click();
-  const local = await text(page, '.resto section:nth-child(2)');
+  const local = await text(page, '.tarjeta:has(h2:text-is("Por local"))');
   for (const { name, sales } of venues)
     expect(local).toContain(
       `${name.replace('APIWord ', '')} ${Math.round((100 * sales) / sum(venues.map((venue) => venue.sales)))} % ${money(sales)}`,
@@ -138,12 +138,6 @@ test('Ventas: promedio y ticket de cada día de la semana, turnos y locales', as
     expect(local).toContain(
       `${venue.name.replace('APIWord ', '')} ${venue.shifts.map(({ name, startsAt, sales }) => `${name} ${startsAt} ${money(sales)}`).join(' ')}`,
     );
-  const tickets = sum(venues.map((venue) => venue.tickets));
-  const totals = await text(page, '.resto section:nth-child(4)');
-  expect(totals).toContain(`${tickets}`);
-  expect(totals).toContain(
-    money(sum(venues.map(({ sales }) => sales)) / tickets),
-  );
 });
 
 test('Compras: proporción sobre las ventas y promedio por día', async ({

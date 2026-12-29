@@ -293,6 +293,8 @@ test('en Ventas por semana y en el menú del móvil también se lee todo', async
   await ready(page);
   await page.getByRole('button', { name: 'Día de la semana' }).click();
   await expect(page.locator('.parrilla .linea')).toHaveCount(7);
+  // Arriba del todo: si no, la cabecera fija sale en la foto encima de los textos.
+  await page.evaluate(() => scrollTo(0, 0));
   expect(await unreadableTexts(page)).toEqual([]);
   const menu = page.getByRole('button', { name: 'Paneles', exact: true });
   if (!(await menu.isVisible())) return;

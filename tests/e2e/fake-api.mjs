@@ -52,6 +52,24 @@ http
     if (token === 'finanzas')
       return send(200, asRole(['resumen', 'compras', 'ganancia', 'caja']));
     if (token === 'pierde') return send(200, overview([full.venues[1]]));
+    if (token === 'cero') {
+      const [closed] = full.venues;
+      return send(
+        200,
+        overview([
+          {
+            ...closed,
+            sales: 0,
+            purchases: 0,
+            tickets: 0,
+            averageTicket: 0,
+            shifts: closed.shifts.map((shift) => ({ ...shift, sales: 0 })),
+            daily: [],
+            finance: { ...closed.finance, expenses: [] },
+          },
+        ]),
+      );
+    }
     if (token === 'uno') return send(200, overview([full.venues[0]]));
     if (token === 'huecos')
       return send(

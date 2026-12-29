@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  axisOf,
   candlesOf,
   readingsOf,
   sharesOf,
   spendingOf,
+  weekBefore,
 } from '../src/lib/indicators.ts';
 import { dailySeries } from '../src/lib/metrics.ts';
 
@@ -152,4 +154,27 @@ test('las lecturas salen de los datos y de los paneles que se ven', () => {
 test('sin ventas no hay lecturas inventadas', () => {
   const empty = venue('a', []);
   assert.deepEqual(readingsOf([empty], dailySeries([empty], period), ALL), []);
+});
+
+test('el eje de una gráfica usa números redondos, incluye el cero y no corta nada', () => {
+  assert.deepEqual(axisOf([0, 18_300]), [0, 5_000, 10_000, 15_000, 20_000]);
+  assert.deepEqual(
+    axisOf([-900, 3_100]),
+    [-1_000, 0, 1_000, 2_000, 3_000, 4_000],
+  );
+  assert.deepEqual(axisOf([0, 0]), [0, 1]);
+  for (const top of [7, 99, 1_234, 52_800, 987_654]) {
+    const ticks = axisOf([top]);
+    assert.equal(ticks[0], 0);
+    assert.ok(ticks.at(-1) >= top && ticks.length <= 6, `${top}: ${ticks}`);
+  }
+});
+
+test('la semana anterior compara cada día con el mismo de siete días antes', () => {
+  const days = dailySeries([venue('a', [day(1, 100), day(8, 300)])], period);
+  const before = weekBefore(days);
+  assert.deepEqual(before.slice(0, 7), Array(7).fill(null));
+  assert.equal(before[7], 100);
+  assert.equal(before[14], 300);
+  assert.equal(before.length, days.length);
 });

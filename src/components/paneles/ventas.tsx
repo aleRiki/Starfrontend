@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 import { formatUYU } from '@/lib/dashboard';
+import { goalsOf } from '@/lib/goals';
+import { weekBefore } from '@/lib/indicators';
 import {
   longDate,
   monthLayout,
@@ -11,9 +13,9 @@ import {
 import { aggregateWeekdays, WEEKDAYS } from '@/lib/weekday';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { salesViewChosen } from '@/store/preferences';
-import { Candles, Pie } from '../charts';
-import { Bars, ButtonGroup, Figures, Money, useMarks } from '../controls';
-import { Cover, shortName, usePanel } from '../panel-shell';
+import { Candles, DayChart, Pie } from '../charts';
+import { Bars, ButtonGroup, Money, useMarks } from '../controls';
+import { Board, BoardAlerts, Card, shortName, usePanel } from '../panel-shell';
 
 const detail = (day: DaySummary) =>
   `${longDate(day)}: ${day.sales ? `${formatUYU(day.sales)}, ${day.tickets} tickets, ticket medio ${formatUYU(day.tickets ? day.sales / day.tickets : 0)}` : 'sin ventas'}`;
@@ -51,30 +53,181 @@ export function SalesPanel() {
     day.averageSales > top.averageSales ? day : top,
   );
 
+  const open = days.filter((day) => day.sales > 0).length;
+  const bestDay = days.find((day) => day.sales === max);
+  const goal = goalsOf(venues, []).sales;
+  const reached = goal && Math.round((goal.value / goal.goal) * 100);
+  const before = weekBefore(days);
+  const week = (from: number, to?: number) =>
+    days.slice(from, to).reduce((sum, day) => sum + day.sales, 0);
+  const lastWeek = week(-7);
+  const previous = week(-14, -7);
+  const change = previous ? Math.round((lastWeek / previous - 1) * 100) : null;
+
   return (
-    <>
-      <Cover
-        panel="ventas"
-        title="Ventas"
-        figure={<Money value={totals.sales} />}
-        caption={`ingresos brutos de ${month}`}
-        lead={
-          best.averageSales
-            ? `El ${best.label.toLowerCase()} es el día más fuerte: ${formatUYU(best.averageSales)} en promedio.`
-            : 'No hay ventas en este período.'
-        }
-        tools={
-          <ButtonGroup
-            label="Ordenar por"
-            value={view}
-            onChange={(value) => dispatch(salesViewChosen(value))}
-            options={[
-              ['mes', 'Mes'],
-              ['semana', 'Día de la semana'],
-            ]}
+    <Board
+      panel="ventas"
+      title="Ventas"
+      status={
+        goal
+          ? {
+              text:
+                goal.value >= goal.goal
+                  ? 'Objetivo cumplido'
+                  : 'Por debajo del objetivo',
+              good: goal.value >= goal.goal,
+            }
+          : undefined
+      }
+      lead={
+        best.averageSales
+          ? `El ${best.label.toLowerCase()} es el día más fuerte: ${formatUYU(best.averageSales)} en promedio.`
+          : 'No hay ventas en este período.'
+      }
+      kpis={[
+        {
+          name: 'Ingresos brutos',
+          value: <Money value={totals.sales} />,
+          note: reached === null ? month : `${reached} % del objetivo`,
+          icon: 'ventas',
+          main: true,
+        },
+        {
+          name: 'Por día abierto',
+          value: <Money value={open ? totals.sales / open : 0} />,
+          note: `${open} días con ventas`,
+          icon: 'calendario',
+        },
+        {
+          name: 'Tickets',
+          value: totals.tickets.toLocaleString('es-UY'),
+          note: open
+            ? `${Math.round(totals.tickets / open)} por día abierto`
+            : 'Sin ventas',
+          icon: 'ticket',
+        },
+        {
+          name: 'Ticket medio',
+          value: totals.tickets
+            ? formatUYU(totals.averageTicket)
+            : 'Sin ventas',
+          note: 'gasto por cuenta',
+          icon: 'monedas',
+        },
+        {
+          name: 'Mejor día',
+          value: bestDay ? formatUYU(bestDay.sales) : 'Sin ventas',
+          note: bestDay
+            ? `${WEEKDAYS[bestDay.weekday].label.toLowerCase()} ${bestDay.day}`
+            : month,
+          icon: 'sol',
+        },
+        {
+          name: `Últimos ${Math.min(7, days.length)} días`,
+          value: <Money value={lastWeek} />,
+          note:
+            change === null
+              ? 'sin semana anterior'
+              : change
+                ? `${Math.abs(change)} % ${change < 0 ? 'menos' : 'más'} que los 7 anteriores`
+                : 'igual que los 7 anteriores',
+          icon: 'ventas',
+          tone: change ? (change < 0 ? 'sale' : 'entra') : undefined,
+        },
+      ]}
+      side={
+        <>
+          <Card title="Por turno">
+            <Bars
+              rows={shifts.map(({ name, sales }) => ({ name, value: sales }))}
+            />
+          </Card>
+          <Card
+            title="Qué días crecen"
+            sub={`Del primero al último de ${month}`}
+          >
+            <Candles days={days} />
+          </Card>
+          <BoardAlerts about={['ventas']} />
+        </>
+      }
+      foot={
+        <Card title="Por local" sub="Ingresos del período" wide>
+          <Pie
+            rows={venues.map((venue) => [shortName(venue), venue.sales])}
+            empty="Sin ventas"
+            centre={[formatUYU(totals.sales), 'vendido']}
           />
-        }
-      >
+          <details>
+            <summary>Ver los turnos de cada local</summary>
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="solo">Local</span>
+                  </th>
+                  <th scope="col">Turno</th>
+                  <th scope="col">Desde</th>
+                  <th scope="col">Ingresos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {venues.map((venue) =>
+                  venue.shifts.map(({ name, startsAt, sales }, index) => (
+                    <tr key={`${venue.id}-${name}`}>
+                      {index === 0 && (
+                        <th scope="rowgroup" rowSpan={venue.shifts.length}>
+                          {shortName(venue)}
+                        </th>
+                      )}
+                      <td>{name}</td>
+                      <td>{startsAt}</td>
+                      <td>{formatUYU(sales)}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </details>
+        </Card>
+      }
+      note={
+        <>
+          Los ingresos brutos son lo vendido antes de restar compras y gastos.
+          No son ganancia.
+          {lateNight &&
+            ' Lo vendido después de medianoche cuenta en la noche en que abrió el local.'}
+        </>
+      }
+    >
+      <Card title="Ventas por día" sub="Frente a la semana anterior" wide>
+        <DayChart
+          label="Ventas por día. Usa las flechas para recorrerlas."
+          days={days}
+          series={[
+            {
+              name: 'Ventas',
+              kind: 'area',
+              values: days.map(({ sales }) => sales),
+            },
+            { name: 'Una semana antes', kind: 'punteada', values: before },
+          ]}
+          describe={(index) =>
+            `${longDate(days[index])}: ${days[index].sales ? formatUYU(days[index].sales) : 'sin ventas'}.${before[index] ? ` Una semana antes, ${formatUYU(before[index])}.` : ''}`
+          }
+          hint="Pasa por la gráfica para ver cada día."
+        />
+      </Card>
+      <Card title="El mes de un vistazo" wide>
+        <ButtonGroup
+          label="Ordenar por"
+          value={view}
+          onChange={(value) => dispatch(salesViewChosen(value))}
+          options={[
+            ['mes', 'Mes'],
+            ['semana', 'Día de la semana'],
+          ]}
+        />
         <div
           className="parrilla"
           data-vista={view}
@@ -143,81 +296,7 @@ export function SalesPanel() {
               : 'Cada brasa es un día: cuanto más a la derecha, más se vendió. Al final de la fila, el promedio.'
             : detail(days[selected])}
         </p>
-      </Cover>
-      <div className="resto tres">
-        <section>
-          <h2>Por turno</h2>
-          <p className="sub">Ingresos del período</p>
-          <Bars
-            rows={shifts.map(({ name, sales }) => ({
-              name,
-              value: sales,
-            }))}
-          />
-        </section>
-        <section>
-          <h2>Por local</h2>
-          <p className="sub">Ingresos del período</p>
-          <Pie
-            rows={venues.map((venue) => [shortName(venue), venue.sales])}
-            empty="Sin ventas"
-          />
-          <details>
-            <summary>Ver los turnos de cada local</summary>
-            <table className="tabla">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <span className="solo">Local</span>
-                  </th>
-                  <th scope="col">Turno</th>
-                  <th scope="col">Desde</th>
-                  <th scope="col">Ingresos</th>
-                </tr>
-              </thead>
-              <tbody>
-                {venues.map((venue) =>
-                  venue.shifts.map(({ name, startsAt, sales }, index) => (
-                    <tr key={`${venue.id}-${name}`}>
-                      {index === 0 && (
-                        <th scope="rowgroup" rowSpan={venue.shifts.length}>
-                          {shortName(venue)}
-                        </th>
-                      )}
-                      <td>{name}</td>
-                      <td>{startsAt}</td>
-                      <td>{formatUYU(sales)}</td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </table>
-          </details>
-        </section>
-        <section>
-          <h2>Qué días crecen</h2>
-          <p className="sub">Del primero al último de {month}</p>
-          <Candles days={days} />
-        </section>
-        <section className="ancha">
-          <h2 className="solo">Tickets</h2>
-          <Figures
-            items={[
-              ['tickets', totals.tickets.toLocaleString('es-UY')],
-              [
-                'ticket medio',
-                totals.tickets ? formatUYU(totals.averageTicket) : 'Sin ventas',
-              ],
-            ]}
-          />
-        </section>
-        <p className="nota ancha">
-          Los ingresos brutos son lo vendido antes de restar compras y gastos.
-          No son ganancia.
-          {lateNight &&
-            ' Lo vendido después de medianoche cuenta en la noche en que abrió el local.'}
-        </p>
-      </div>
-    </>
+      </Card>
+    </Board>
   );
 }

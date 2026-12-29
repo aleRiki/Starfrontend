@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { formatUYU } from '@/lib/dashboard';
-import { candlesOf, sharesOf, type Candle } from '@/lib/indicators';
+import { axisOf, candlesOf, sharesOf, type Candle } from '@/lib/indicators';
 import type { DaySummary } from '@/lib/metrics';
 import { WEEKDAYS } from '@/lib/weekday';
 import { useMarks } from './controls';
@@ -35,9 +35,12 @@ const point = (percent: number) => {
 export function Pie({
   rows,
   empty,
+  centre,
 }: {
   rows: ReadonlyArray<readonly [name: string, value: number]>;
   empty: string;
+  /** Con un total en el centro, el pastel pasa a ser una dona. */
+  centre?: readonly [value: string, label: string];
 }) {
   const [active, setActive] = useState<string | null>(null);
   const parts = sharesOf(rows);
@@ -55,27 +58,39 @@ export function Pie({
     onPointerEnter: () => setActive(name),
     onPointerLeave: () => setActive(null),
   });
+  const drawing = (
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      // Al cambiar los datos se vuelve a dibujar desde cero.
+      key={parts.map(({ exact }) => exact.toFixed(1)).join()}
+    >
+      {slices.map(({ name, from, exact, fill }) =>
+        exact > 99.9 ? (
+          <circle key={name} cx="50" cy="50" r="49" fill={fill} />
+        ) : (
+          <path
+            key={name}
+            fill={fill}
+            d={`M50 50L${point(from)}A49 49 0 ${exact > 50 ? 1 : 0} 1 ${point(from + exact)}Z`}
+            {...hover(name)}
+          />
+        ),
+      )}
+    </svg>
+  );
   return (
     <div className="pastel">
-      <svg
-        viewBox="0 0 100 100"
-        aria-hidden="true"
-        // Al cambiar los datos se vuelve a dibujar desde cero.
-        key={parts.map(({ exact }) => exact.toFixed(1)).join()}
-      >
-        {slices.map(({ name, from, exact, fill }) =>
-          exact > 99.9 ? (
-            <circle key={name} cx="50" cy="50" r="49" fill={fill} />
-          ) : (
-            <path
-              key={name}
-              fill={fill}
-              d={`M50 50L${point(from)}A49 49 0 ${exact > 50 ? 1 : 0} 1 ${point(from + exact)}Z`}
-              {...hover(name)}
-            />
-          ),
-        )}
-      </svg>
+      {centre ? (
+        <div className="dona">
+          {drawing}
+          <p>
+            <b>{centre[0]}</b> {centre[1]}
+          </p>
+        </div>
+      ) : (
+        drawing
+      )}
       <dl>
         {slices.map(({ name, value, share, fill }) => (
           <div key={name} {...hover(name)}>
@@ -167,6 +182,193 @@ export function Candles({ days }: { days: DaySummary[] }) {
             ? describe(chosen)
             : `${WEEKDAYS[selected].label}: sin días para comparar.`}
       </p>
+    </>
+  );
+}
+
+/** «20 mil», «2,5 mil»: cabe junto a la gráfica. */
+const short = (value: number) =>
+  Math.abs(value) >= 1000
+    ? `${(value / 1000).toLocaleString('es-UY', { maximumFractionDigits: 1 })} mil`
+    : value.toLocaleString('es-UY', { maximumFractionDigits: 1 });
+
+interface DaySeries {
+  name: string;
+  kind: 'area' | 'punteada' | 'barras';
+  values: ReadonlyArray<number | null>;
+}
+
+/**
+ * Evolución día por día. Es un solo control: con 30 días no cabría un botón
+ * por día en el teléfono. Se recorre con flechas, ratón o dedo.
+ */
+export function DayChart({
+  label,
+  days,
+  series,
+  describe: tell,
+  hint,
+}: {
+  label: string;
+  days: DaySummary[];
+  series: readonly DaySeries[];
+  describe: (index: number) => string;
+  hint: string;
+}) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const known = series.flatMap(({ values }) =>
+    values.filter((value) => value !== null),
+  );
+  if (!known.some(Boolean)) return <p>Sin ventas</p>;
+  const ticks = axisOf(known);
+  const [low, high] = [ticks[0], ticks[ticks.length - 1]];
+  const last = days.length - 1;
+  const selected = chosen === null ? null : Math.min(chosen, last);
+  const x = (index: number) => ((index + 0.5) / days.length) * 100;
+  const y = (value: number) => ((high - value) / (high - low)) * 100;
+  const path = (values: DaySeries['values']) =>
+    values
+      .flatMap((value, index) =>
+        value === null ? [] : `${x(index).toFixed(2)} ${y(value).toFixed(2)}`,
+      )
+      .map((place, index) => `${index ? 'L' : 'M'}${place}`)
+      .join('');
+  const point = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const index = Math.floor(
+      ((event.clientX - box.left) / box.width) * days.length,
+    );
+    setChosen(Math.max(0, Math.min(last, index)));
+  };
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const index = selected ?? 0;
+    const target = {
+      ArrowRight: index + 1,
+      ArrowUp: index + 1,
+      ArrowLeft: index - 1,
+      ArrowDown: index - 1,
+      PageUp: index + 7,
+      PageDown: index - 7,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    setChosen(Math.max(0, Math.min(last, target)));
+  };
+  return (
+    <>
+      {series.length > 1 && (
+        <ul className="leyenda">
+          {series.map(({ name, kind }) => (
+            <li key={name} data-tipo={kind}>
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grafica">
+        <div className="eje" aria-hidden="true">
+          {ticks.map((tick) => (
+            <span key={tick} style={{ top: `${y(tick)}%` }}>
+              {short(tick)}
+            </span>
+          ))}
+        </div>
+        <div
+          className="lienzo"
+          role="slider"
+          tabIndex={0}
+          aria-label={label}
+          aria-valuemin={1}
+          aria-valuemax={days.length}
+          aria-valuenow={(selected ?? 0) + 1}
+          aria-valuetext={tell(selected ?? 0)}
+          onKeyDown={onKeyDown}
+          onPointerDown={point}
+          onPointerMove={(event) => {
+            if (event.pointerType === 'mouse' || event.buttons) point(event);
+          }}
+          onFocus={() => setChosen((index) => index ?? 0)}
+        >
+          {ticks.map((tick) => (
+            <i
+              key={tick}
+              className="guia"
+              data-cero={tick === 0 ? '' : undefined}
+              style={{ top: `${y(tick)}%` }}
+            />
+          ))}
+          {selected !== null && (
+            <i
+              className="cursor"
+              style={{
+                left: `${(selected / days.length) * 100}%`,
+                width: `${100 / days.length}%`,
+              }}
+            />
+          )}
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            // Al cambiar los datos se vuelve a dibujar.
+            key={known.reduce((total, value) => total + value, 0)}
+          >
+            {series.map(({ name, kind, values }) =>
+              kind === 'barras' ? (
+                values.map((value, index) =>
+                  value ? (
+                    <rect
+                      key={days[index].date}
+                      className={value < 0 ? 'barra baja' : 'barra'}
+                      x={x(index) - 32 / days.length}
+                      width={64 / days.length}
+                      y={y(Math.max(0, value))}
+                      height={Math.abs(y(value) - y(0))}
+                    />
+                  ) : null,
+                )
+              ) : (
+                <g key={name}>
+                  {kind === 'area' && (
+                    <path
+                      className="area"
+                      d={`${path(values)}L${x(last)} ${y(0)}L${x(0)} ${y(0)}Z`}
+                    />
+                  )}
+                  <path
+                    className={kind === 'area' ? 'linea-dia' : 'linea-antes'}
+                    d={path(values)}
+                  />
+                </g>
+              ),
+            )}
+          </svg>
+          {selected !== null &&
+            series.map(({ name, kind, values }) => {
+              const value = values[selected];
+              return kind === 'barras' || value === null ? null : (
+                <i
+                  key={name}
+                  className="punto"
+                  data-tipo={kind}
+                  style={{ left: `${x(selected)}%`, top: `${y(value)}%` }}
+                />
+              );
+            })}
+        </div>
+        <div className="fechas" aria-hidden="true">
+          {days.map(({ date, day }, index) =>
+            index % 7 === 0 ? (
+              <span key={date} style={{ left: `${x(index)}%` }}>
+                {day}
+              </span>
+            ) : null,
+          )}
+        </div>
+      </div>
+      <p className="lee">{selected === null ? hint : tell(selected)}</p>
     </>
   );
 }

@@ -205,7 +205,7 @@ test('con seis locales el filtro es una lista que dice el tipo, y todo cabe', as
   await expect(list.locator('option')).toHaveCount(7);
   await expect(page.getByText(/noche en que abrió el local/)).toBeVisible();
   const shifts = await page
-    .locator('.resto section:nth-child(1) dt')
+    .locator('.tarjeta:has(h2:text-is("Por turno")) dt')
     .allInnerTexts();
   expect(shifts).toEqual(['Almuerzo', 'Cena', 'Noche', 'Madrugada']);
   await list.selectOption({ label: 'Parque Rodó (discoteca)' });

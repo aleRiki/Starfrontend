@@ -16,11 +16,18 @@ import {
   type DashboardOverview,
   type DashboardVenue,
 } from '@/lib/dashboard';
-import { dailySeries, periodName, selectVenues, totalsOf } from '@/lib/metrics';
+import { alertsOf } from '@/lib/goals';
+import {
+  dailySeries,
+  periodName,
+  selectVenues,
+  shortDate,
+  totalsOf,
+} from '@/lib/metrics';
 import { PANELS, viewsFor, type PanelId, type ViewId } from '@/lib/panels';
 import { useLogoutMutation } from '@/store/web-api';
 import { ButtonGroup } from './controls';
-import { LogoIcon } from './icons';
+import { LineIcon, LogoIcon, type LineIconName } from './icons';
 import { Landscape } from './landscape';
 
 export type PanelState =
@@ -339,7 +346,36 @@ function LogoutButton() {
   );
 }
 
-/** Portada de color de cada panel. Comparte nombre entre páginas para que una se transforme en la otra. */
+/** Primera sección de cada panel. Comparte nombre entre páginas para que una se transforme en la otra. */
+function Stage({
+  panel,
+  className = 'portada',
+  leaving = false,
+  children,
+}: {
+  panel: PanelId;
+  className?: string;
+  leaving?: boolean;
+  children: React.ReactNode;
+}) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.p = panel;
+  }, [panel]);
+  return (
+    <ViewTransition
+      name={leaving ? 'portada-anterior' : 'portada'}
+      share="portada"
+      default="none"
+    >
+      <section className={className} data-p={panel}>
+        <div>{children}</div>
+        <Landscape panel={panel} />
+      </section>
+    </ViewTransition>
+  );
+}
+
+/** Portada de color con la cifra del panel en grande. */
 export function Cover({
   panel,
   title,
@@ -359,36 +395,164 @@ export function Cover({
   leaving?: boolean;
   children: React.ReactNode;
 }) {
-  useLayoutEffect(() => {
-    document.documentElement.dataset.p = panel;
-  }, [panel]);
   return (
-    <ViewTransition
-      name={leaving ? 'portada-anterior' : 'portada'}
-      share="portada"
-      default="none"
-    >
-      <section className="portada" data-p={panel}>
+    <Stage panel={panel} leaving={leaving}>
+      <div className="cabeza">
         <div>
-          <div className="cabeza">
-            <div>
-              <h1>{title}</h1>
-              <p className="frase">{lead}</p>
-            </div>
-            <p className="cifra">
-              <span data-testid="cifra">{figure}</span>
-              <small>{caption}</small>
-            </p>
-          </div>
-          <div className="barra-op">
-            {tools}
-            <VenueFilter />
-          </div>
-          {children}
+          <h1>{title}</h1>
+          <p className="frase">{lead}</p>
         </div>
-        <Landscape panel={panel} />
-      </section>
-    </ViewTransition>
+        <p className="cifra">
+          <span data-testid="cifra">{figure}</span>
+          <small>{caption}</small>
+        </p>
+      </div>
+      <div className="barra-op">
+        {tools}
+        <VenueFilter />
+      </div>
+      {children}
+    </Stage>
+  );
+}
+
+export interface Kpi {
+  name: string;
+  value: React.ReactNode;
+  note: string;
+  icon: LineIconName;
+  /** Lo que entra o queda va en verde; lo que sale, en ocre. */
+  tone?: 'entra' | 'sale';
+  /** La cifra que responde a la pregunta del panel. */
+  main?: boolean;
+}
+
+/** Tablero claro: cifras arriba, gráficas en tarjetas y una columna de apoyo. */
+export function Board({
+  panel,
+  title,
+  lead,
+  status,
+  kpis,
+  side,
+  foot,
+  note,
+  children,
+}: {
+  panel: PanelId;
+  title: string;
+  lead: string;
+  status?: { text: string; good: boolean };
+  kpis: readonly Kpi[];
+  side: React.ReactNode;
+  /** Tarjeta que cierra el tablero a todo el ancho. */
+  foot: React.ReactNode;
+  note: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const { period } = usePanel();
+  return (
+    <Stage panel={panel} className="portada tablero">
+      <div className="cabeza">
+        <div>
+          <div className="titular">
+            <h1>{title}</h1>
+            {status && (
+              <span className="sello" data-mal={status.good ? undefined : ''}>
+                {status.text}
+              </span>
+            )}
+          </div>
+          <p className="frase">{lead}</p>
+        </div>
+        <div className="barra-op">
+          <p className="periodo">
+            <LineIcon name="calendario" />
+            {shortDate(period.start)} al {shortDate(period.end)}
+          </p>
+          <VenueFilter />
+        </div>
+      </div>
+      <dl className="kpis">
+        {kpis.map(({ name, value, note: detail, icon, tone, main }) => (
+          <div
+            key={name}
+            data-tono={tone}
+            data-principal={main ? '' : undefined}
+          >
+            <dt>
+              <LineIcon name={icon} />
+              {name}
+            </dt>
+            <dd data-testid={main ? 'cifra' : undefined}>{value}</dd>
+            <dd>{detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="piezas">
+        <div>{children}</div>
+        <div>{side}</div>
+      </div>
+      {foot}
+      <p className="nota">{note}</p>
+    </Stage>
+  );
+}
+
+/** Tarjeta blanca de un tablero. */
+export function Card({
+  title,
+  sub,
+  wide = false,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={wide ? 'tarjeta entera' : 'tarjeta'}>
+      <h2>{title}</h2>
+      {sub && <p className="sub">{sub}</p>}
+      {children}
+    </section>
+  );
+}
+
+/** Lo que conviene revisar sobre el tema de este tablero. */
+export function BoardAlerts({ about }: { about: readonly PanelId[] }) {
+  const { venues, panels, month } = usePanel();
+  const hrefFor = usePanelHref();
+  const { shown } = alertsOf(
+    venues,
+    panels.map(({ id }) => id).filter((id) => about.includes(id)),
+    month,
+  );
+  return (
+    <Card title="Avisos">
+      {shown.length === 0 ? (
+        <p>Nada que revisar en {month}.</p>
+      ) : (
+        <ul className="avisos-t">
+          {shown.map(({ venue, kind, panel, what, why }) => (
+            <li key={`${venue.id}-${kind}`}>
+              <Link
+                href={hrefFor(PANELS.find(({ id }) => id === panel)!.href, {
+                  local: venue.slug,
+                })}
+              >
+                <LineIcon name="aviso" />
+                <strong>
+                  {shortName(venue)}: {what[0].toLowerCase() + what.slice(1)}
+                </strong>
+                <span>{why}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
