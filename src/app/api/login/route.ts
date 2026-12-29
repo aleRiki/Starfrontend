@@ -46,7 +46,9 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         message:
-          'No se pudo iniciar sesión. Revisa las credenciales o el estado de la API.',
+          apiResponse?.status === 429
+            ? 'Demasiados intentos. Espera 15 minutos y vuelve a probar.'
+            : 'No se pudo iniciar sesión. Revisa las credenciales o el estado de la API.',
       },
       { status: apiResponse?.status ?? 503 },
     );

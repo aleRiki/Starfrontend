@@ -156,6 +156,17 @@ test('salir está a mano sin bajar por la página', async ({ page }) => {
   await expect(exit).toBeInViewport({ ratio: 1 });
 });
 
+test('tras demasiados intentos dice que hay que esperar', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Correo').fill('bloqueada@apiword.local');
+  await page.getByLabel('Contraseña').fill('valor-de-prueba');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'intentos' }),
+  ).toHaveText('Demasiados intentos. Espera 15 minutos y vuelve a probar.');
+});
+
 test('otra web no puede abrir ni cerrar la sesión', async ({ request }) => {
   const headers = { 'sec-fetch-site': 'cross-site' };
   const data = { email: 'a@apiword.local', password: 'valor-de-prueba' };

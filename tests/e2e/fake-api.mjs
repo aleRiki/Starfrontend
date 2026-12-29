@@ -23,7 +23,16 @@ http
     if (request.url === '/health') return send(200);
     if (request.url.startsWith('/__calls/'))
       return send(200, { calls: calls.get(request.url.slice(9)) ?? 0 });
-    if (request.url === '/auth/login') return send(200, { access_token: 'ok' });
+    if (request.url === '/auth/login') {
+      let body = '';
+      request.on('data', (chunk) => (body += chunk));
+      request.on('end', () =>
+        body.includes('bloqueada@')
+          ? send(429)
+          : send(200, { access_token: 'ok' }),
+      );
+      return;
+    }
     const goalsOf = /^\/demo-dashboard\/venues\/(\d+)\/goals$/.exec(
       request.url,
     );
