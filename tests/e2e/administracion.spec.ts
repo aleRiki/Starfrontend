@@ -133,12 +133,34 @@ test('invita a una persona y muestra un enlace que funciona', async ({
   ).toBeVisible();
 });
 
+test('solo quien administra ve todos los locales; a los demás se les eligen', async ({
+  page,
+}) => {
+  await openPage(page, '/personas');
+  await expect(row(page, 'Ana Prueba')).toContainText('Todos los locales');
+  await page.getByRole('button', { name: 'Invitar persona' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Correo').fill('nueva@ejemplo.uy');
+  for (const name of [/Dirección/, /Ventas/, /Finanzas/]) {
+    await sheet.getByRole('radio', { name }).check();
+    await sheet.getByRole('button', { name: 'Crear invitación' }).click();
+    await expect(sheet.getByRole('alert')).toContainText(
+      'Elige al menos un local',
+    );
+  }
+  await sheet.getByRole('radio', { name: /Administrador/ }).check();
+  await expect(sheet.getByLabel('Parrilla del Puerto')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Crear invitación' }).click();
+  await expect(sheet.getByLabel('Enlace de la invitación')).toBeVisible();
+});
+
 test('renueva y cancela una invitación', async ({ page }) => {
   await openPage(page, '/personas');
   await page.getByRole('button', { name: 'Invitar persona' }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Correo').fill('nueva@ejemplo.uy');
   await sheet.getByRole('radio', { name: /Dirección/ }).check();
+  await sheet.getByLabel('Parrilla del Puerto').check();
   await sheet.getByRole('button', { name: 'Crear invitación' }).click();
   const link = sheet.getByLabel('Enlace de la invitación');
   const first = await link.inputValue();
@@ -170,7 +192,7 @@ test('cambia y quita el acceso de otra persona, no el propio', async ({
     .getByRole('button', { name: 'Cambiar acceso de Bruno Prueba' })
     .click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('radio', { name: /Solo algunos/ }).check();
+  await expect(sheet.getByLabel('Café de la Rambla')).toBeChecked();
   await sheet.getByLabel('Parrilla del Puerto').check();
   await sheet.getByRole('button', { name: 'Guardar acceso' }).click();
   await expect(row(page, 'Bruno Prueba')).toContainText('Parrilla del Puerto');
@@ -227,6 +249,7 @@ test('el motivo del servidor se muestra tal cual', async ({ page }) => {
   const sheet = page.getByRole('dialog');
   await sheet.getByLabel('Correo').fill('persona2@ejemplo.uy');
   await sheet.getByRole('radio', { name: /Dirección/ }).check();
+  await sheet.getByLabel('Parrilla del Puerto').check();
   await sheet.getByRole('button', { name: 'Crear invitación' }).click();
   await expect(sheet.getByRole('alert')).toContainText(
     'Esa persona ya está en la lista',

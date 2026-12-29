@@ -45,7 +45,7 @@ function create(token) {
       ? [person(1, 'Ana Prueba', 'admin')]
       : [
           person(1, 'Ana Prueba', 'admin'),
-          person(2, 'Bruno Prueba', 'ventas'),
+          person(2, 'Bruno Prueba', 'ventas', [2]),
           person(3, 'Carla Prueba', 'user', [1]),
         ],
     invitations: [],
@@ -75,6 +75,12 @@ export function administration(request, send) {
 }
 
 function change(own, method, path, body, send) {
+  // Como la API: solo quien administra ve todos los locales.
+  if (
+    'venueIds' in body &&
+    (body.role === 'admin') !== (body.venueIds === null)
+  )
+    return send(400, { message: 'Elige al menos un local' });
   const id = Number(/\/(\d+)/.exec(path)?.[1]);
   const secret = () => {
     const code = `codigo-${nextId++}`;

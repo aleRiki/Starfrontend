@@ -497,9 +497,7 @@ function AccessForm({
   extra?: React.ReactNode;
 }) {
   const [role, setRole] = useState<string>(current?.role ?? '');
-  const [some, setSome] = useState(Boolean(current?.venueIds));
-  const scope = roleOf(role)?.venues;
-  const choosing = scope === 'asignados' || (scope === 'elegir' && some);
+  const choosing = roleOf(role)?.venues === 'asignados';
   const options = venues.filter(({ isActive }) => isActive);
   return (
     <AdminForm
@@ -558,50 +556,21 @@ function AccessForm({
           ))}
         </div>
       </ChoiceGroup>
-      {scope && scope !== 'todos' && (
+      {choosing && (
         <ChoiceGroup name="donde" legend="Qué locales verá">
-          {scope === 'elegir' && (
-            <div className="opciones">
-              <label className="opcion">
+          <div className="casillas">
+            {options.map(({ id, name }) => (
+              <label key={id}>
                 <input
-                  type="radio"
-                  name="alcance"
-                  checked={!some}
-                  onChange={() => setSome(false)}
+                  type="checkbox"
+                  name="local"
+                  value={id}
+                  defaultChecked={current?.venueIds?.includes(id)}
                 />
-                <span>
-                  <b>Todos</b>
-                  <small>También los que crees más adelante.</small>
-                </span>
+                {name}
               </label>
-              <label className="opcion">
-                <input
-                  type="radio"
-                  name="alcance"
-                  checked={some}
-                  onChange={() => setSome(true)}
-                />
-                <span>
-                  <b>Solo algunos</b>
-                </span>
-              </label>
-            </div>
-          )}
-          {choosing && (
-            <div className="casillas">
-              {options.map(({ id, name }) => (
-                <label key={id}>
-                  <input
-                    type="checkbox"
-                    name="local"
-                    value={id}
-                    defaultChecked={current?.venueIds?.includes(id)}
-                  />
-                  {name}
-                </label>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </ChoiceGroup>
       )}
     </AdminForm>

@@ -13,7 +13,7 @@ export interface AdminVenue {
 
 export interface Access {
   role: RoleId;
-  /** null son todos los locales. */
+  /** null son todos los locales: solo para quien administra. */
   venueIds: number[] | null;
 }
 
@@ -55,23 +55,23 @@ export const ROLES = [
   {
     id: 'ceo',
     name: 'Dirección',
-    what: 'Ve todo y cambia los objetivos.',
+    what: 'Ve todos los paneles de sus locales y cambia los objetivos.',
     panels: ALL,
-    venues: 'todos',
+    venues: 'asignados',
   },
   {
     id: 'ventas',
     name: 'Ventas',
-    what: 'Ve lo que se vende, sin costos ni ganancia.',
+    what: 'Ve lo que se vende en sus locales, sin costos ni ganancia.',
     panels: ['resumen', 'ventas', 'salon'],
-    venues: 'elegir',
+    venues: 'asignados',
   },
   {
     id: 'finanzas',
     name: 'Finanzas',
-    what: 'Ve compras, ganancia y caja.',
+    what: 'Ve compras, ganancia y caja de sus locales.',
     panels: ['resumen', 'compras', 'ganancia', 'caja'],
-    venues: 'elegir',
+    venues: 'asignados',
   },
   {
     id: 'user',
@@ -85,7 +85,7 @@ export const ROLES = [
   name: string;
   what: string;
   panels: readonly PanelId[];
-  venues: 'todos' | 'elegir' | 'asignados';
+  venues: 'todos' | 'asignados';
 }>;
 export type RoleId = (typeof ROLES)[number]['id'];
 
