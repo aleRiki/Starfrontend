@@ -50,6 +50,8 @@ El navegador nunca habla directamente con el backend. Llama a las rutas `/api` d
 | `POST /api/logout` | Ninguna: borra la cookie |
 | Páginas Locales y Personas (`/locales`, `/personas`) | `GET /administration` |
 | Página Clientes (`/clientes`, solo super admin) | `GET /administration/clients` |
+| Página Personas y sistemas (`/sistemas`, solo super admin) | `GET /administration/systems` |
+| `PATCH /api/administration/systems/:id` | `PATCH /administration/systems/:id` |
 | `POST /api/administration/companies` | `POST /companies` |
 | `POST /api/administration/venues` | `POST /venue` |
 | `PATCH /api/administration/venues/:id` | `PATCH /venue/:id` |

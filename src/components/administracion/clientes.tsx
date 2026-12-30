@@ -104,7 +104,9 @@ function Clients({ clients }: { clients: StoredClient[] }) {
         <Sheet title={`¿Borrar los datos de ${open.name}?`} onClose={close}>
           <p className="sub">
             Se borran para siempre sus ventas, costos y saldos guardados: no se
-            pueden recuperar. Las cuentas y los locales se conservan.
+            pueden recuperar. Las cuentas y los locales se conservan. Los datos
+            de ejemplo de la demo vuelven a cargarse cuando se reinicia el
+            sistema.
           </p>
           <AdminForm
             submit="Borrar para siempre"
