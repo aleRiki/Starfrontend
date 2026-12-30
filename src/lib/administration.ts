@@ -135,6 +135,10 @@ export async function send<T = unknown>(
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body ?? {}),
     });
+    // Sesión cerrada: al recargar, la web muestra la entrada con su aviso. En
+    // la invitación no hay sesión y un 401 es una contraseña equivocada.
+    if (response.status === 401 && !path.startsWith('invitation'))
+      window.location.reload();
     const data = (await response.json().catch(() => null)) as
       (T & { message?: string }) | null;
     return response.ok

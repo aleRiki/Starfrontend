@@ -3,10 +3,10 @@ import {
   cashOf,
   profitOf,
   totalsOf,
-  withData,
+  venuesFor,
   type DaySummary,
 } from './metrics.ts';
-import { NEEDS, type PanelId } from './panels.ts';
+import type { PanelId } from './panels.ts';
 import { WEEKDAYS } from './weekday.ts';
 
 export interface Candle {
@@ -109,7 +109,7 @@ export function readingsOf(
 ) {
   const readings: Array<{ panel: PanelId; text: string }> = [];
   const complete = (panel: PanelId) =>
-    withData(venues, ...(NEEDS[panel] ?? [])).length === venues.length;
+    venuesFor(venues, panel).length === venues.length;
   const add = (panel: PanelId, text: string) => {
     // Con costos o saldos sin llegar, esas lecturas serían falsas.
     if (panels.includes(panel) && complete(panel))

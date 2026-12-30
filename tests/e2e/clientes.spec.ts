@@ -82,3 +82,102 @@ test('un administrador no ve Clientes ni entra por la dirección', async ({
   await expect(page.getByRole('link', { name: 'Clientes' })).toHaveCount(0);
   await expectUsable(page);
 });
+
+const clientsLink = (page: Page) =>
+  page.getByRole('navigation', { name: 'Administración' }).getByRole('link', {
+    name: 'Clientes',
+  });
+const openMenu = async (page: Page) => {
+  const menu = page.getByRole('button', { name: 'Menú', exact: true });
+  if (await menu.isVisible()) await menu.click();
+};
+
+test('un nombre guardado con espacios también se puede borrar', async ({
+  page,
+}) => {
+  await openAs(page, own('admin-super-espacios'), '/clientes');
+  await ready(page);
+  await page
+    .getByRole('button', { name: 'Borrar datos de Bar Con Espacios' })
+    .click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Nombre del cliente').fill('Bar Con Espacios');
+  await sheet.getByRole('button', { name: 'Borrar para siempre' }).click();
+  await expect(page.getByRole('status')).toContainText('Se borraron los datos');
+  await expect(row(page, 'Bar Con Espacios')).toHaveCount(0);
+});
+
+test('el aviso de borrado dice qué se borra y qué se conserva', async ({
+  page,
+}) => {
+  await openAs(page, own('admin-super'), '/clientes');
+  await ready(page);
+  await page
+    .getByRole('button', { name: 'Borrar datos de Bar del Muelle' })
+    .click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'Se borran para siempre sus ventas, costos y saldos guardados: no se pueden recuperar. Las cuentas y los locales se conservan.',
+  );
+});
+
+test('sin clientes no promete que aparecerán con las ventas', async ({
+  page,
+}) => {
+  await openAs(page, own('admin-super-sin-clientes'), '/clientes');
+  await ready(page);
+  await expect(
+    page.getByRole('heading', { name: 'No hay clientes en el almacén' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Aquí aparecen los clientes dados de alta en el almacén.'),
+  ).toBeVisible();
+  await expect(page.getByText('primera carga')).toHaveCount(0);
+  await expectUsable(page);
+});
+
+test('en la vista de otro rol no se ofrece Clientes', async ({ page }) => {
+  await openAs(page, own('admin-super'), '/?vista=ventas');
+  await ready(page);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Resumen' }),
+  ).toBeVisible();
+  await expect(page.locator('a[href^="/locales"]')).toHaveCount(0);
+  await expect(page.locator('a[href^="/clientes"]')).toHaveCount(0);
+});
+
+test('sin paneles, el super admin ve Clientes', async ({ page }) => {
+  await openAs(page, own('admin-super-sin-paneles'));
+  await ready(page);
+  await openMenu(page);
+  await clientsLink(page).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Clientes' }),
+  ).toBeVisible();
+});
+
+for (const status of ['503', '404']) {
+  test(`si los paneles fallan (${status}), se llega a la administración`, async ({
+    page,
+  }) => {
+    await openAs(page, own(`admin-super-${status}`));
+    await ready(page);
+    await expect(
+      page.getByRole('heading', { name: 'No se pudieron cargar las métricas' }),
+    ).toBeVisible();
+    await expectUsable(page);
+    await openMenu(page);
+    await clientsLink(page).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Clientes' }),
+    ).toBeVisible();
+    await expect(row(page, 'Bar del Muelle')).toBeVisible();
+    await openMenu(page);
+    await page
+      .getByRole('navigation', { name: 'Administración' })
+      .getByRole('link', { name: 'Locales' })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Locales' }),
+    ).toBeVisible();
+  });
+}

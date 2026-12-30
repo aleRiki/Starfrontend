@@ -183,3 +183,62 @@ test('otra web no puede abrir ni cerrar la sesión', async ({ request }) => {
     ).status(),
   ).toBe(415);
 });
+
+// Al cambiar la clave, la API responde 401 a las sesiones que ya estaban abiertas.
+for (const action of ['abrir otra página', 'guardar un cambio'] as const) {
+  test(`si la sesión se cierra, ${action} lleva a la entrada`, async ({
+    page,
+    request,
+  }, info) => {
+    const token = `admin-super-cierre-${info.testId}-${info.repeatEachIndex}`;
+    await openAs(
+      page,
+      token,
+      action === 'guardar un cambio' ? '/clientes' : '/',
+    );
+    await ready(page);
+    let loads = 0;
+    page.on('request', (sent) => {
+      if (sent.isNavigationRequest()) loads += 1;
+    });
+    await request.get(`http://127.0.0.1:3199/__close/${token}`);
+
+    if (action === 'abrir otra página') {
+      const menu = page.getByRole('button', { name: 'Menú', exact: true });
+      if (await menu.isVisible()) await menu.click();
+      await page.getByRole('link', { name: 'Clientes' }).click();
+    } else {
+      await page
+        .getByRole('button', { name: 'Borrar datos de Bar del Muelle' })
+        .click();
+      await page.getByLabel('Nombre del cliente').fill('Bar del Muelle');
+      await page.getByRole('button', { name: 'Borrar para siempre' }).click();
+    }
+
+    await expect(page.getByRole('status')).toContainText(
+      'Tu sesión ya no es válida. Vuelve a entrar.',
+    );
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(loads).toBeLessThanOrEqual(1);
+  });
+}
+
+test('si la sesión se cierra, guardar objetivos lleva a la entrada', async ({
+  page,
+  request,
+}, info) => {
+  const token = `ok-cierre-${info.testId}-${info.repeatEachIndex}`;
+  await openAs(page, token);
+  await ready(page);
+  await page.getByRole('button', { name: 'Ver y cambiar objetivos' }).click();
+  await page
+    .getByRole('button', { name: /Cambiar los objetivos de Centro/ })
+    .click();
+  await request.get(`http://127.0.0.1:3199/__close/${token}`);
+  await page.getByRole('button', { name: 'Guardar objetivos' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Tu sesión ya no es válida. Vuelve a entrar.',
+  );
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+});

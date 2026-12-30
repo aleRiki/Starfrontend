@@ -50,16 +50,29 @@ function create(token) {
         ],
     invitations: [],
     canDeleteClients: token.startsWith('admin-super'),
-    clients: [
-      {
-        id: 71,
-        name: 'Bar del Muelle',
-        venues: 1,
-        from: '2026-03-02',
-        to: '2026-10-18',
-      },
-      { id: 72, name: 'Grupo Rambla', venues: 3, from: null, to: null },
-    ],
+    clients: token.startsWith('admin-super-sin-clientes')
+      ? []
+      : [
+          ...(token.startsWith('admin-super-espacios')
+            ? [
+                {
+                  id: 73,
+                  name: ' Bar Con Espacios ',
+                  venues: 1,
+                  from: null,
+                  to: null,
+                },
+              ]
+            : []),
+          {
+            id: 71,
+            name: 'Bar del Muelle',
+            venues: 1,
+            from: '2026-03-02',
+            to: '2026-10-18',
+          },
+          { id: 72, name: 'Grupo Rambla', venues: 3, from: null, to: null },
+        ],
   };
 }
 

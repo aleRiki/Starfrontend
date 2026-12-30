@@ -48,6 +48,16 @@ El navegador nunca habla directamente con el backend. Llama a las rutas `/api` d
 | `POST /api/login` | `POST /auth/login` |
 | `PUT /api/goals` | `PUT /demo-dashboard/venues/:venueId/goals` |
 | `POST /api/logout` | Ninguna: borra la cookie |
+| Páginas Locales y Personas (`/locales`, `/personas`) | `GET /administration` |
+| Página Clientes (`/clientes`, solo super admin) | `GET /administration/clients` |
+| `POST /api/administration/companies` | `POST /companies` |
+| `POST /api/administration/venues` | `POST /venue` |
+| `PATCH /api/administration/venues/:id` | `PATCH /venue/:id` |
+| `PUT` y `DELETE /api/administration/people/:id` | `PUT` y `DELETE /administration/people/:id` |
+| `POST /api/administration/invitations` | `POST /administration/invitations` |
+| `POST /api/administration/invitations/:id/renew` | `POST /administration/invitations/:id/renew` |
+| `DELETE /api/administration/invitations/:id` | `DELETE /administration/invitations/:id` |
+| `DELETE /api/administration/clients/:id` | `DELETE /administration/clients/:id` |
 
 ## Dónde está cada cosa
 

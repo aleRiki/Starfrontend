@@ -3,6 +3,7 @@ import type {
   DashboardVenue,
   MissingData,
 } from './dashboard';
+import { NEEDS, type PanelId } from './panels.ts';
 import { WEEKDAYS } from './weekday.ts';
 
 export type Period = DashboardOverview['period'];
@@ -110,6 +111,10 @@ export const withData = (
   venues.filter(
     ({ missing }) => !needed.some((data) => missing?.includes(data)),
   );
+
+/** Los locales con los que un panel puede dar sus cifras. */
+export const venuesFor = (venues: DashboardVenue[], panel?: PanelId) =>
+  withData(venues, ...((panel && NEEDS[panel]) ?? []));
 
 export function totalsOf(venues: DashboardVenue[]) {
   const sum = (key: 'sales' | 'purchases' | 'tickets') =>

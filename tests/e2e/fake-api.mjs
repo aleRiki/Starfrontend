@@ -4,6 +4,7 @@ import { administration } from './fake-administration.mjs';
 import { asRole, full, incomplete, overview, six } from './fake-data.mjs';
 
 const failedOnce = new Set();
+const closed = new Set();
 const calls = new Map();
 /** Objetivos guardados por cada token, para que las pruebas no se mezclen. */
 const savedGoals = new Map();
@@ -24,6 +25,13 @@ http
     if (request.url === '/health') return send(200);
     if (request.url.startsWith('/__calls/'))
       return send(200, { calls: calls.get(request.url.slice(9)) ?? 0 });
+    // Como la API al cambiar la clave: las sesiones abiertas dejan de valer.
+    if (request.url.startsWith('/__close/')) {
+      closed.add(request.url.slice(9));
+      return send(200);
+    }
+    if (closed.has(request.headers.authorization?.replace('Bearer ', '')))
+      return send(401);
     if (request.url === '/auth/login') {
       let body = '';
       request.on('data', (chunk) => (body += chunk));
@@ -57,9 +65,41 @@ http
     const token = (request.headers.authorization ?? '').replace('Bearer ', '');
     calls.set(token, (calls.get(token) ?? 0) + 1);
     if (token.startsWith('admin-vacio')) return send(403);
+    if (token.startsWith('admin-super-sin-paneles')) return send(403);
+    // Los paneles fallan, pero la administración responde.
+    if (token.startsWith('admin-super-503')) return send(503);
+    if (token.startsWith('admin-super-404')) return send(404);
     if (token.startsWith('admin-cerrado'))
       return send(200, { ...overview([]), canAdminister: true });
     if (token === 'incompleto') return send(200, incomplete);
+    if (token === 'incompleto-dos') {
+      const [, bare] = incomplete.venues;
+      return send(200, {
+        ...incomplete,
+        venues: incomplete.venues.map(({ id, name, slug }) => ({
+          ...bare,
+          id,
+          name,
+          slug,
+        })),
+      });
+    }
+    // Cordón tiene saldo, pero sus costos no han llegado.
+    if (token === 'solo-saldo') {
+      const [centro, cordon] = full.venues;
+      return send(200, {
+        ...full,
+        venues: [
+          centro,
+          {
+            ...cordon,
+            purchases: undefined,
+            finance: { ...cordon.finance, expenses: [], upcoming: [] },
+            missing: ['costos'],
+          },
+        ],
+      });
+    }
     if (token === 'sin-ventas')
       return send(200, { ...overview([]), withoutSales: ['Bar Nuevo'] });
     if (token.startsWith('admin-super'))

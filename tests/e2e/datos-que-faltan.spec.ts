@@ -54,3 +54,28 @@ test('sin ninguna venta cargada no culpa a los permisos', async ({ page }) => {
   await expect(page.getByText('Bar Nuevo')).toBeVisible();
   await expectUsable(page);
 });
+
+test('el aviso concuerda con uno o con varios locales', async ({ page }) => {
+  await openAs(page, 'incompleto');
+  await expect(notice(page)).toContainText(
+    'Faltan los costos de Cordón: ese local queda fuera de las cifras que los necesitan.',
+  );
+  await openAs(page, 'incompleto-dos');
+  await expect(notice(page)).toContainText(
+    'Faltan los costos de Centro y Cordón: esos locales quedan fuera de las cifras que los necesitan.',
+  );
+});
+
+test('en los objetivos, sin costos dice «Sin datos» y no 0', async ({
+  page,
+}) => {
+  await openAs(page, 'incompleto');
+  await ready(page);
+  await page.getByRole('button', { name: /objetivos/ }).click();
+  const row = page
+    .getByRole('dialog')
+    .getByRole('row')
+    .filter({ hasText: 'Cordón' });
+  // Compras y personal.
+  await expect(row.getByRole('cell', { name: 'Sin datos' })).toHaveCount(2);
+});

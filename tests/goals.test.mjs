@@ -155,3 +155,18 @@ test('la vista de ventas no muestra los topes de gasto', () => {
   const [row] = goalsOf([venue('a')], ['resumen', 'ventas', 'salon']).rows;
   assert.deepEqual(Object.keys(row.goals), ['sales']);
 });
+
+test('sin costos, los topes de compras y personal no se dan por medidos', () => {
+  const bare = venue('a', { purchases: 0, missing: ['costos'] }, { staff: 0 });
+  const [row] = goalsOf([bare], ALL).rows;
+  assert.deepEqual(row.goals.purchases, { value: null, limit: 30, met: true });
+  assert.deepEqual(row.goals.staff, { value: null, limit: 25, met: true });
+});
+
+test('no avisa de pagos si falta algo de lo que necesita el panel Caja', () => {
+  for (const data of ['saldos', 'costos'])
+    assert.deepEqual(
+      kinds([venue('a', { missing: [data] }, { balance: 0 })]),
+      [],
+    );
+});

@@ -50,8 +50,11 @@ function Clients({ clients }: { clients: StoredClient[] }) {
       <div className="tarjeta">
         {clients.length === 0 ? (
           <div className="vacio">
-            <h2>No hay datos guardados</h2>
-            <p>Cada cliente aparecerá aquí con su primera carga de ventas.</p>
+            <h2>No hay clientes en el almacén</h2>
+            <p>
+              Aquí aparecen los clientes dados de alta en el almacén. Si uno no
+              tiene nada guardado, dice «Sin datos».
+            </p>
           </div>
         ) : (
           <table className="lista">
@@ -100,14 +103,14 @@ function Clients({ clients }: { clients: StoredClient[] }) {
       {open && (
         <Sheet title={`¿Borrar los datos de ${open.name}?`} onClose={close}>
           <p className="sub">
-            Se borran para siempre sus ventas, costos, saldos e historial: no se
-            pueden recuperar. Sus cuentas y sus locales siguen existiendo.
+            Se borran para siempre sus ventas, costos y saldos guardados: no se
+            pueden recuperar. Las cuentas y los locales se conservan.
           </p>
           <AdminForm
             submit="Borrar para siempre"
             danger
             validate={(form): Errors =>
-              String(form.get('nombre') ?? '').trim() === open.name
+              String(form.get('nombre') ?? '').trim() === open.name.trim()
                 ? {}
                 : { nombre: `Escribe exactamente: ${open.name}` }
             }

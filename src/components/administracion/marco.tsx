@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { Loaded } from '@/lib/load-administration';
 import { Landscape } from '../landscape';
@@ -20,6 +21,13 @@ export function AdminPage<T extends object>({
   forbidden?: { title: string; detail: string };
   children: (data: T) => React.ReactNode;
 }) {
+  const router = useRouter();
+  // El marco no vuelve a pedir la sesión al cambiar de página: se le pide
+  // aquí, y muestra la entrada con su aviso.
+  useEffect(() => {
+    if (state === 'sesion-caducada') router.refresh();
+  }, [state, router]);
+  if (state === 'sesion-caducada') return null;
   if (typeof state === 'object')
     return (
       <Stage panel="resumen" className="portada tablero gestion">

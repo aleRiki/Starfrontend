@@ -23,7 +23,7 @@ import {
   selectVenues,
   shortDate,
   totalsOf,
-  withData,
+  venuesFor,
 } from '@/lib/metrics';
 import {
   NEEDS,
@@ -46,7 +46,13 @@ export type PanelState =
       /** Locales que esta cuenta ve, pero sin ventas cargadas. */
       withoutSales?: string[];
     }
-  | { kind: 'error'; message: string };
+  | {
+      kind: 'error';
+      message: string;
+      /** La administración puede responder aunque fallen los paneles. */
+      canAdminister?: boolean;
+      canDeleteClients?: boolean;
+    };
 
 interface PanelData {
   allVenues: DashboardVenue[];
@@ -122,9 +128,9 @@ export function PanelShell({
         {children}
       </ReadyShell>
     );
-  const admin = state.kind === 'sin-acceso' && state.canAdminister === true;
+  const admin = state.canAdminister === true;
   // Con todos los locales cerrados, quien administra debe poder reabrirlos.
-  const clients = state.kind === 'sin-acceso' && state.canDeleteClients;
+  const clients = state.canDeleteClients;
   if (admin && ADMIN_PAGES.some(({ href }) => href === pathname))
     return (
       <Frame admin clients={clients}>
@@ -197,7 +203,7 @@ function ReadyShell({
   const data = useMemo<PanelData>(() => {
     const chosen = selectVenues(overview.venues, requested);
     const panel = PANELS.find(({ href }) => href === pathname)?.id;
-    const venues = withData(chosen, ...((panel && NEEDS[panel]) ?? []));
+    const venues = venuesFor(chosen, panel);
     const views = viewsFor(overview.panels);
     const view = views.find(({ id }) => id === requestedView) ?? views[0];
     const visible: readonly PanelId[] = view?.panels ?? overview.panels;
@@ -265,12 +271,13 @@ function MissingNotice({ overview }: { overview: DashboardOverview }) {
   const lines = [
     without.length > 0 &&
       `${listOf(without)} no ${without.length === 1 ? 'tiene' : 'tienen'} ventas cargadas y no ${without.length === 1 ? 'cuenta' : 'cuentan'} aquí.`,
-    ...(['costos', 'saldos'] as const).map(
-      (data) =>
-        relevant(data) &&
-        names(data).length > 0 &&
-        `Faltan los ${data} de ${listOf(names(data))}: no se ${names(data).length === 1 ? 'incluye' : 'incluyen'} en las cifras que los necesitan.`,
-    ),
+    ...(['costos', 'saldos'] as const).map((data) => {
+      const short = relevant(data) ? names(data) : [];
+      return (
+        short.length > 0 &&
+        `Faltan los ${data} de ${listOf(short)}: ${short.length === 1 ? 'ese local queda' : 'esos locales quedan'} fuera de las cifras que los necesitan.`
+      );
+    }),
     Boolean(overview.otherCurrencies?.length) &&
       `Hay importes en ${listOf(overview.otherCurrencies!)} que no se suman: estas cifras son solo en pesos.`,
   ].filter((line) => line !== false);

@@ -36,6 +36,16 @@ async function Session({ children }: { children: React.ReactNode }) {
   return <PanelShell state={state}>{children}</PanelShell>;
 }
 
+async function adminAccess() {
+  const administration = await loadAdministration();
+  return typeof administration === 'object'
+    ? {
+        canAdminister: true,
+        canDeleteClients: administration.canDeleteClients,
+      }
+    : {};
+}
+
 async function loadState(
   token: string,
 ): Promise<PanelState | 'sesion-caducada'> {
@@ -47,19 +57,14 @@ async function loadState(
     if (response.status === 401) return 'sesion-caducada';
     // La API responde 403 cuando la cuenta no tiene locales asignados.
     // Quien administra una organización sin paneles todavía puede prepararla.
-    if (response.status === 403) {
-      const administration = await loadAdministration();
-      return {
-        kind: 'sin-acceso',
-        canAdminister: typeof administration === 'object',
-        canDeleteClients:
-          typeof administration === 'object' && administration.canDeleteClients,
-      };
-    }
+    if (response.status === 403)
+      return { kind: 'sin-acceso', ...(await adminAccess()) };
+    // Con los paneles caídos, la administración puede seguir respondiendo.
     if (!response.ok)
       return {
         kind: 'error',
         message: `La API respondió con estado ${response.status}.`,
+        ...(await adminAccess()),
       };
     const overview = (await response.json()) as DashboardOverview;
     return overview.venues.length

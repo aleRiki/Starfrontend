@@ -179,7 +179,12 @@ function GoalsForm({
       purchasesPer100: Number(form.get('purchasesPer100')),
       staffPer100: Number(form.get('staffPer100')),
     });
-    if (result.error) return;
+    if (result.error) {
+      // Sesión cerrada: el marco vuelve a pedirla y muestra la entrada.
+      if ('status' in result.error && result.error.status === 401)
+        router.refresh();
+      return;
+    }
     router.refresh();
     onSaved();
   }

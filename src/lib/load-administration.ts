@@ -3,7 +3,7 @@ import type { Administration, StoredClient } from './administration';
 import { apiUrl } from './api-url';
 import { SESSION_COOKIE } from './session';
 
-export type Loaded<T> = T | 'sin-permiso' | 'error';
+export type Loaded<T> = T | 'sin-permiso' | 'sesion-caducada' | 'error';
 export type AdministrationState = Loaded<Administration>;
 
 async function load<T>(path: `/${string}`): Promise<Loaded<T>> {
@@ -14,8 +14,8 @@ async function load<T>(path: `/${string}`): Promise<Loaded<T>> {
     headers: { authorization: `Bearer ${token}` },
     cache: 'no-store',
   }).catch(() => null);
-  if (response?.status === 403 || response?.status === 401)
-    return 'sin-permiso';
+  if (response?.status === 401) return 'sesion-caducada';
+  if (response?.status === 403) return 'sin-permiso';
   return response?.ok ? ((await response.json()) as T) : 'error';
 }
 

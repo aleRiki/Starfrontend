@@ -1,5 +1,5 @@
 import { formatUYU, type DashboardVenue } from './dashboard.ts';
-import { cashOf, dayAndMonth, profitOf } from './metrics.ts';
+import { cashOf, dayAndMonth, profitOf, venuesFor } from './metrics.ts';
 import type { PanelId } from './panels.ts';
 
 /** Por debajo de este margen, vender menos que el objetivo no genera aviso. */
@@ -68,7 +68,7 @@ function venueAlerts(venue: DashboardVenue, month: string) {
     what: string;
     why: string;
   }> = [];
-  if (cash.shortOn && !venue.missing?.includes('saldos'))
+  if (cash.shortOn)
     alerts.push({
       kind: 'pagos',
       panel: 'caja',
@@ -109,7 +109,10 @@ function venueAlerts(venue: DashboardVenue, month: string) {
       what: 'Vendió menos de lo que se propuso',
       why: `Llegó a ${formatUYU(sales)} de ${formatUYU(goals.sales)}, un ${below} % menos.`,
     });
-  return alerts.map((alert) => ({ ...alert, venue }));
+  // Un panel sin los datos del local no puede respaldar su aviso.
+  return alerts
+    .filter(({ panel }) => venuesFor([venue], panel).length)
+    .map((alert) => ({ ...alert, venue }));
 }
 
 const SEVERITY = ['pagos', 'perdida', 'personal', 'compras', 'ventas'];

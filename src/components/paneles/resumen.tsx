@@ -10,7 +10,7 @@ import {
   longDate,
   profitOf,
   salesByShift,
-  withData,
+  venuesFor,
   type DaySummary,
 } from '@/lib/metrics';
 import { NEEDS, PANELS, type PanelId } from '@/lib/panels';
@@ -80,9 +80,9 @@ function cardsOf(
   const interior = capacity.reduce((sum, item) => sum + item.interiorTables, 0);
   const terrace = capacity.reduce((sum, item) => sum + item.terraceTables, 0);
   const totals = profitOf(venues);
-  const costed = profitOf(withData(venues, 'costos'));
+  const costed = profitOf(venuesFor(venues, 'ganancia'));
   const { purchases, result } = costed;
-  const cash = cashOf(withData(venues, 'saldos'));
+  const cash = cashOf(venuesFor(venues, 'caja'));
   const goal = venues.every(({ goals }) => goals)
     ? venues.reduce((sum, { goals }) => sum + goals!.sales, 0)
     : 0;
@@ -124,7 +124,7 @@ function cardsOf(
     ],
   };
   for (const id of Object.keys(NEEDS) as PanelId[])
-    if (!withData(venues, ...NEEDS[id]!).length)
+    if (!venuesFor(venues, id).length)
       cards[id] = [0, 'Sin datos', 'todavía no han llegado'];
   return cards;
 }
@@ -138,7 +138,7 @@ export function OverviewPanel() {
   const best = days.find((day) => day.sales === max);
   const analysis = useAnalysis();
   const cards = cardsOf(venues, days);
-  const costed = withData(venues, 'costos');
+  const costed = venuesFor(venues, 'ganancia');
   const seesMoney =
     costed.length > 0 && panels.some(({ id }) => id === 'ganancia');
   const profit = profitOf(costed);

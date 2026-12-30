@@ -178,3 +178,34 @@ test('la semana anterior compara cada día con el mismo de siete días antes', (
   assert.equal(before[14], 300);
   assert.equal(before.length, days.length);
 });
+
+test('si a un local le faltan datos, no hay lecturas que los necesiten', () => {
+  const money = {
+    expenses: [{ category: 'personal', amount: 30 }],
+    accounts: [{ name: 'Banco', balance: 1000 }],
+    upcoming: [
+      {
+        concept: 'Sueldos',
+        category: 'personal',
+        amount: 400,
+        dueDate: '2026-12-05',
+      },
+    ],
+  };
+  const panelsRead = (missing) => {
+    const venues = [
+      venue('Uno', [day(1, 100, { purchases: 40 })], { finance: money }),
+      venue('Dos', [day(1, 100)], { finance: money, missing }),
+    ];
+    const readings = readingsOf(venues, dailySeries(venues, period), ALL);
+    return [...new Set(readings.map(({ panel }) => panel))];
+  };
+  assert.deepEqual(panelsRead(undefined), [
+    'ventas',
+    'compras',
+    'ganancia',
+    'caja',
+  ]);
+  assert.deepEqual(panelsRead(['costos']), ['ventas']);
+  assert.deepEqual(panelsRead(['saldos']), ['ventas', 'compras', 'ganancia']);
+});
