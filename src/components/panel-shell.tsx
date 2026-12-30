@@ -343,7 +343,7 @@ function Frame({
   nav?: boolean;
   /** Muestra también las páginas de administración. */
   admin?: boolean;
-  /** Y la de clientes, solo para el super admin. */
+  /** Y las del super admin: Clientes y Sistemas. */
   clients?: boolean;
   children: React.ReactNode;
 }) {
@@ -457,7 +457,8 @@ function PanelList({ onNavigate }: { onNavigate?: () => void }) {
 const ADMIN_PAGES = [
   { name: 'Locales', href: '/locales' },
   { name: 'Personas', href: '/personas' },
-  { name: 'Clientes', href: '/clientes' },
+  { name: 'Clientes', href: '/clientes', superAdmin: true },
+  { name: 'Sistemas', href: '/sistemas', superAdmin: true },
 ] as const;
 
 function AdminList({
@@ -473,7 +474,7 @@ function AdminList({
     <nav aria-label="Administración">
       <p className="rotulo">Administración</p>
       <ul>
-        {ADMIN_PAGES.filter(({ href }) => clients || href !== '/clientes').map(
+        {ADMIN_PAGES.filter((page) => clients || !('superAdmin' in page)).map(
           ({ name, href }) => (
             <li key={href} className="admin">
               <Link

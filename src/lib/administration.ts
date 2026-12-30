@@ -51,6 +51,15 @@ export interface StoredClient {
   to: string | null;
 }
 
+/** A qué sistemas pertenece una persona. */
+export interface PersonSystems {
+  name: string;
+  email: string;
+  /** Si su usuario está activo aquí; null si no tiene. */
+  starboardsilver: boolean | null;
+  economic: { user: number; active: boolean } | null;
+}
+
 const ALL = PANELS.map(({ id }) => id);
 
 /** Los roles que reparte una organización. La API aplica los mismos paneles. */

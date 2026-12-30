@@ -1,5 +1,9 @@
 import { cookies } from 'next/headers';
-import type { Administration, StoredClient } from './administration';
+import type {
+  Administration,
+  PersonSystems,
+  StoredClient,
+} from './administration';
 import { apiUrl } from './api-url';
 import { SESSION_COOKIE } from './session';
 
@@ -20,5 +24,7 @@ async function load<T>(path: `/${string}`): Promise<Loaded<T>> {
 }
 
 export const loadAdministration = () => load<Administration>('/administration');
+export const loadSystems = () =>
+  load<PersonSystems[]>('/administration/systems');
 export const loadClients = () =>
   load<StoredClient[]>('/administration/clients');

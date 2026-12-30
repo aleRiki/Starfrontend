@@ -50,6 +50,26 @@ function create(token) {
         ],
     invitations: [],
     canDeleteClients: token.startsWith('admin-super'),
+    systems: [
+      {
+        name: 'Ana Prueba',
+        email: 'persona1@ejemplo.uy',
+        starboardsilver: true,
+        economic: { user: 1, active: true },
+      },
+      {
+        name: 'Bruno Prueba',
+        email: 'persona2@ejemplo.uy',
+        starboardsilver: true,
+        economic: null,
+      },
+      {
+        name: 'Familia Prueba',
+        email: 'familia@ejemplo.uy',
+        starboardsilver: null,
+        economic: { user: 9, active: true },
+      },
+    ],
     clients: token.startsWith('admin-super-sin-clientes')
       ? []
       : [
@@ -90,10 +110,15 @@ export function administration(request, send) {
     if (!token.startsWith('admin')) return send(403);
     if (!organizations.has(token)) organizations.set(token, create(token));
     const own = organizations.get(token);
-    if (path.startsWith('/administration/clients') && !own.canDeleteClients)
+    if (
+      /^\/administration\/(clients|systems)/.test(path) &&
+      !own.canDeleteClients
+    )
       return send(403);
     if (request.method === 'GET' && path === '/administration/clients')
       return send(200, own.clients);
+    if (request.method === 'GET' && path === '/administration/systems')
+      return send(200, own.systems);
     if (request.method === 'GET')
       return token.includes('falla-lectura') ? send(500) : send(200, own);
     if (token.includes('falla')) return send(500);
@@ -136,6 +161,9 @@ function change(own, method, path, body, send) {
         own.people.find((item) => item.id === id),
         body,
       );
+  } else if (path.startsWith('/administration/systems/')) {
+    own.systems.find((item) => item.economic?.user === id).economic.active =
+      body.active;
   } else if (path.startsWith('/administration/clients/')) {
     if (own.clients.find((item) => item.id === id)?.name !== body.name)
       return send(400, { message: 'El nombre no coincide' });
