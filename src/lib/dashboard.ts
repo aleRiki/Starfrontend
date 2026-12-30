@@ -56,7 +56,11 @@ export interface DashboardVenue {
   };
   /** Los topes son gasto por cada 100 vendidos. Falta si no tiene objetivos. */
   goals?: { sales: number; purchasesPer100?: number; staffPer100?: number };
+  /** Lo que aún no ha llegado de este local: no es un 0. */
+  missing?: MissingData[];
 }
+
+export type MissingData = 'costos' | 'saldos';
 
 export interface DashboardOverview {
   dataMode: 'demo';
@@ -67,6 +71,12 @@ export interface DashboardOverview {
   canEditGoals?: boolean;
   /** Puede crear locales e invitar a personas. */
   canAdminister?: boolean;
+  /** Puede borrar los datos guardados de un cliente. */
+  canDeleteClients?: boolean;
+  /** Nombres de los locales sin ventas cargadas; no están en `venues`. */
+  withoutSales?: string[];
+  /** Monedas con importes que no se suman. */
+  otherCurrencies?: string[];
   totals: {
     sales: number;
     purchases?: number;

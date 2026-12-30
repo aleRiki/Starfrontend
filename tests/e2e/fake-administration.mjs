@@ -49,6 +49,17 @@ function create(token) {
           person(3, 'Carla Prueba', 'user', [1]),
         ],
     invitations: [],
+    canDeleteClients: token.startsWith('admin-super'),
+    clients: [
+      {
+        id: 71,
+        name: 'Bar del Muelle',
+        venues: 1,
+        from: '2026-03-02',
+        to: '2026-10-18',
+      },
+      { id: 72, name: 'Grupo Rambla', venues: 3, from: null, to: null },
+    ],
   };
 }
 
@@ -66,6 +77,10 @@ export function administration(request, send) {
     if (!token.startsWith('admin')) return send(403);
     if (!organizations.has(token)) organizations.set(token, create(token));
     const own = organizations.get(token);
+    if (path.startsWith('/administration/clients') && !own.canDeleteClients)
+      return send(403);
+    if (request.method === 'GET' && path === '/administration/clients')
+      return send(200, own.clients);
     if (request.method === 'GET')
       return token.includes('falla-lectura') ? send(500) : send(200, own);
     if (token.includes('falla')) return send(500);
@@ -108,6 +123,10 @@ function change(own, method, path, body, send) {
         own.people.find((item) => item.id === id),
         body,
       );
+  } else if (path.startsWith('/administration/clients/')) {
+    if (own.clients.find((item) => item.id === id)?.name !== body.name)
+      return send(400, { message: 'El nombre no coincide' });
+    own.clients = own.clients.filter((item) => item.id !== id);
   } else if (path === '/administration/invitations') {
     if (own.people.some(({ email }) => email === body.email))
       return send(409, { message: 'Esa persona ya está en la lista' });

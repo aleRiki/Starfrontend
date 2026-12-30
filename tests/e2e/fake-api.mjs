@@ -1,7 +1,7 @@
 // API falsa para las pruebas de pantalla. El token recibido elige el escenario.
 import http from 'node:http';
 import { administration } from './fake-administration.mjs';
-import { asRole, full, overview, six } from './fake-data.mjs';
+import { asRole, full, incomplete, overview, six } from './fake-data.mjs';
 
 const failedOnce = new Set();
 const calls = new Map();
@@ -59,6 +59,15 @@ http
     if (token.startsWith('admin-vacio')) return send(403);
     if (token.startsWith('admin-cerrado'))
       return send(200, { ...overview([]), canAdminister: true });
+    if (token === 'incompleto') return send(200, incomplete);
+    if (token === 'sin-ventas')
+      return send(200, { ...overview([]), withoutSales: ['Bar Nuevo'] });
+    if (token.startsWith('admin-super'))
+      return send(200, {
+        ...full,
+        canAdminister: true,
+        canDeleteClients: true,
+      });
     if (token.startsWith('admin'))
       return send(200, { ...full, canAdminister: true });
     if (token.startsWith('ok')) return send(200, withSaved(full, token));

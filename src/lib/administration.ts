@@ -39,6 +39,16 @@ export interface Administration {
   venues: AdminVenue[];
   people: AdminPerson[];
   invitations: AdminInvitation[];
+  canDeleteClients?: boolean;
+}
+
+/** Un cliente con datos guardados, tenga o no organización todavía. */
+export interface StoredClient {
+  id: number;
+  name: string;
+  venues: number;
+  from: string | null;
+  to: string | null;
 }
 
 const ALL = PANELS.map(({ id }) => id);

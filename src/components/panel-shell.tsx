@@ -23,8 +23,15 @@ import {
   selectVenues,
   shortDate,
   totalsOf,
+  withData,
 } from '@/lib/metrics';
-import { PANELS, viewsFor, type PanelId, type ViewId } from '@/lib/panels';
+import {
+  NEEDS,
+  PANELS,
+  viewsFor,
+  type PanelId,
+  type ViewId,
+} from '@/lib/panels';
 import { useLogoutMutation } from '@/store/web-api';
 import { ButtonGroup } from './controls';
 import { LineIcon, LogoIcon, type LineIconName } from './icons';
@@ -32,7 +39,13 @@ import { Landscape } from './landscape';
 
 export type PanelState =
   | { kind: 'listo'; overview: DashboardOverview; loadedAt: number }
-  | { kind: 'sin-acceso'; canAdminister?: boolean }
+  | {
+      kind: 'sin-acceso';
+      canAdminister?: boolean;
+      canDeleteClients?: boolean;
+      /** Locales que esta cuenta ve, pero sin ventas cargadas. */
+      withoutSales?: string[];
+    }
   | { kind: 'error'; message: string };
 
 interface PanelData {
@@ -50,6 +63,9 @@ interface PanelData {
   view: ViewId;
   canEditGoals: boolean;
   canAdminister: boolean;
+  canDeleteClients: boolean;
+  /** Locales sin lo que este panel necesita: no entran en sus cifras. */
+  left: DashboardVenue[];
   /** Cuándo pidió la web estos datos. */
   loadedAt: number;
 }
@@ -108,11 +124,17 @@ export function PanelShell({
     );
   const admin = state.kind === 'sin-acceso' && state.canAdminister === true;
   // Con todos los locales cerrados, quien administra debe poder reabrirlos.
+  const clients = state.kind === 'sin-acceso' && state.canDeleteClients;
   if (admin && ADMIN_PAGES.some(({ href }) => href === pathname))
-    return <Frame admin>{children}</Frame>;
+    return (
+      <Frame admin clients={clients}>
+        {children}
+      </Frame>
+    );
+  const waiting = (state.kind === 'sin-acceso' && state.withoutSales) || [];
   return (
-    <Frame admin={admin}>
-      {state.kind === 'error' && <AutoRefresh />}
+    <Frame admin={admin} clients={clients}>
+      {(state.kind === 'error' || waiting.length > 0) && <AutoRefresh />}
       <section
         className="portada estado"
         data-p="resumen"
@@ -130,6 +152,15 @@ export function PanelShell({
               >
                 Volver a cargar
               </button>{' '}
+              <LogoutButton />
+            </>
+          ) : waiting.length > 0 ? (
+            <>
+              <h1>Todavía no hay ventas cargadas</h1>
+              <p className="frase">
+                Los paneles aparecerán cuando lleguen las primeras ventas de{' '}
+                {listOf(waiting)}.
+              </p>
               <LogoutButton />
             </>
           ) : (
@@ -164,7 +195,9 @@ function ReadyShell({
   const requestedView = search.get('vista');
   const pathname = usePathname();
   const data = useMemo<PanelData>(() => {
-    const venues = selectVenues(overview.venues, requested);
+    const chosen = selectVenues(overview.venues, requested);
+    const panel = PANELS.find(({ href }) => href === pathname)?.id;
+    const venues = withData(chosen, ...((panel && NEEDS[panel]) ?? []));
     const views = viewsFor(overview.panels);
     const view = views.find(({ id }) => id === requestedView) ?? views[0];
     const visible: readonly PanelId[] = view?.panels ?? overview.panels;
@@ -183,19 +216,94 @@ function ReadyShell({
       view: view?.id ?? 'ceo',
       canEditGoals: Boolean(overview.canEditGoals) && view?.id === 'ceo',
       canAdminister: Boolean(overview.canAdminister) && view?.id === 'ceo',
+      canDeleteClients:
+        Boolean(overview.canDeleteClients) && view?.id === 'ceo',
+      left: chosen.filter((venue) => !venues.includes(venue)),
       loadedAt,
     };
-  }, [overview, loadedAt, requested, requestedView]);
+  }, [overview, loadedAt, requested, requestedView, pathname]);
   const outside =
     PANELS.some(({ href }) => href === pathname) &&
     !data.panels.some(({ href }) => href === pathname);
   return (
     <PanelContext value={data}>
       <AutoRefresh />
-      <Frame nav admin={data.canAdminister}>
-        {outside ? <OutsideView /> : children}
+      <Frame nav admin={data.canAdminister} clients={data.canDeleteClients}>
+        {outside ? (
+          <OutsideView />
+        ) : (
+          <>
+            <MissingNotice overview={overview} />
+            {data.venues.length ? children : <NoDataView />}
+          </>
+        )}
       </Frame>
     </PanelContext>
+  );
+}
+
+const listOf = (names: string[]) =>
+  new Intl.ListFormat('es-UY', { type: 'conjunction' }).format(names);
+
+/** Lo que falta se dice: una cifra incompleta no debe parecer el total. */
+function MissingNotice({ overview }: { overview: DashboardOverview }) {
+  const { venues, left, panels } = usePanel();
+  const pathname = usePathname();
+  const here = PANELS.find(({ href }) => href === pathname)?.id;
+  if (!here) return null;
+  const sees = (panel: PanelId) => panels.some(({ id }) => id === panel);
+  const lacking = [...venues, ...left];
+  const names = (data: 'costos' | 'saldos') =>
+    lacking
+      .filter(({ missing }) => missing?.includes(data))
+      .map((venue) => shortName(venue));
+  const relevant = (data: 'costos' | 'saldos') =>
+    here === 'resumen'
+      ? PANELS.some(({ id }) => sees(id) && NEEDS[id]?.includes(data))
+      : Boolean(NEEDS[here]?.includes(data));
+  const without = overview.withoutSales ?? [];
+  const lines = [
+    without.length > 0 &&
+      `${listOf(without)} no ${without.length === 1 ? 'tiene' : 'tienen'} ventas cargadas y no ${without.length === 1 ? 'cuenta' : 'cuentan'} aquí.`,
+    ...(['costos', 'saldos'] as const).map(
+      (data) =>
+        relevant(data) &&
+        names(data).length > 0 &&
+        `Faltan los ${data} de ${listOf(names(data))}: no se ${names(data).length === 1 ? 'incluye' : 'incluyen'} en las cifras que los necesitan.`,
+    ),
+    Boolean(overview.otherCurrencies?.length) &&
+      `Hay importes en ${listOf(overview.otherCurrencies!)} que no se suman: estas cifras son solo en pesos.`,
+  ].filter((line) => line !== false);
+  if (!lines.length) return null;
+  return (
+    <div className="faltan" role="note" aria-label="Datos que faltan">
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+/** El local elegido no tiene lo que este panel necesita. */
+function NoDataView() {
+  const { allVenues, slug } = usePanel();
+  const pathname = usePathname();
+  const hrefFor = usePanelHref();
+  return (
+    <section className="portada estado" data-p="resumen">
+      <div>
+        <h1>Sin datos todavía</h1>
+        <p className="frase">
+          Este panel aparecerá cuando lleguen los datos que faltan.
+        </p>
+        {slug && allVenues.length > 1 && (
+          <Link className="accion" href={hrefFor(pathname, { local: '' })}>
+            Ver todos los locales
+          </Link>
+        )}
+      </div>
+      <Landscape panel="resumen" />
+    </section>
   );
 }
 
@@ -222,11 +330,14 @@ function OutsideView() {
 function Frame({
   nav = false,
   admin = false,
+  clients = false,
   children,
 }: {
   nav?: boolean;
   /** Muestra también las páginas de administración. */
   admin?: boolean;
+  /** Y la de clientes, solo para el super admin. */
+  clients?: boolean;
   children: React.ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -260,7 +371,7 @@ function Frame({
                 <PanelList />
               </nav>
             )}
-            {admin && <AdminList />}
+            {admin && <AdminList clients={clients} />}
           </div>
         )}
         <LogoutButton />
@@ -287,7 +398,7 @@ function Frame({
                 <PanelList onNavigate={close} />
               </nav>
             )}
-            {admin && <AdminList onNavigate={close} />}
+            {admin && <AdminList clients={clients} onNavigate={close} />}
           </div>
           <LogoutButton />
         </dialog>
@@ -339,26 +450,35 @@ function PanelList({ onNavigate }: { onNavigate?: () => void }) {
 const ADMIN_PAGES = [
   { name: 'Locales', href: '/locales' },
   { name: 'Personas', href: '/personas' },
+  { name: 'Clientes', href: '/clientes' },
 ] as const;
 
-function AdminList({ onNavigate }: { onNavigate?: () => void }) {
+function AdminList({
+  clients,
+  onNavigate,
+}: {
+  clients: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const hrefFor = usePanelHref();
   return (
     <nav aria-label="Administración">
       <p className="rotulo">Administración</p>
       <ul>
-        {ADMIN_PAGES.map(({ name, href }) => (
-          <li key={href} className="admin">
-            <Link
-              href={hrefFor(href)}
-              onClick={onNavigate}
-              aria-current={pathname === href ? 'page' : undefined}
-            >
-              {name}
-            </Link>
-          </li>
-        ))}
+        {ADMIN_PAGES.filter(({ href }) => clients || href !== '/clientes').map(
+          ({ name, href }) => (
+            <li key={href} className="admin">
+              <Link
+                href={hrefFor(href)}
+                onClick={onNavigate}
+                aria-current={pathname === href ? 'page' : undefined}
+              >
+                {name}
+              </Link>
+            </li>
+          ),
+        )}
       </ul>
     </nav>
   );

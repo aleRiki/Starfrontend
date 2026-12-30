@@ -165,3 +165,25 @@ export const asRole = (panels) => {
     })),
   };
 };
+
+/** Cordón solo ha enviado ventas; Bar Nuevo, nada; y hay algo en dólares. */
+export const incomplete = (() => {
+  const [centro, cordon] = full.venues;
+  const { purchases, finance: _finance, daily, ...rest } = cordon;
+  void purchases;
+  void _finance;
+  return {
+    ...full,
+    withoutSales: ['Bar Nuevo'],
+    otherCurrencies: ['USD'],
+    venues: [
+      centro,
+      {
+        ...rest,
+        daily: daily.map((day) => ({ ...day, purchases: undefined })),
+        finance: { expenses: [], accounts: [], upcoming: [] },
+        missing: ['costos', 'saldos'],
+      },
+    ],
+  };
+})();

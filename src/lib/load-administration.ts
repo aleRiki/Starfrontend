@@ -1,19 +1,24 @@
 import { cookies } from 'next/headers';
-import type { Administration } from './administration';
+import type { Administration, StoredClient } from './administration';
 import { apiUrl } from './api-url';
 import { SESSION_COOKIE } from './session';
 
-export type AdministrationState = Administration | 'sin-permiso' | 'error';
+export type Loaded<T> = T | 'sin-permiso' | 'error';
+export type AdministrationState = Loaded<Administration>;
 
-export async function loadAdministration(): Promise<AdministrationState> {
+async function load<T>(path: `/${string}`): Promise<Loaded<T>> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   // Sin sesión, el marco ya muestra la entrada en lugar de la página.
   if (!token) return 'sin-permiso';
-  const response = await fetch(apiUrl('/administration'), {
+  const response = await fetch(apiUrl(path), {
     headers: { authorization: `Bearer ${token}` },
     cache: 'no-store',
   }).catch(() => null);
   if (response?.status === 403 || response?.status === 401)
     return 'sin-permiso';
-  return response?.ok ? ((await response.json()) as Administration) : 'error';
+  return response?.ok ? ((await response.json()) as T) : 'error';
 }
+
+export const loadAdministration = () => load<Administration>('/administration');
+export const loadClients = () =>
+  load<StoredClient[]>('/administration/clients');

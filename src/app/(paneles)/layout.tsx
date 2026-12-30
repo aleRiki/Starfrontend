@@ -47,11 +47,15 @@ async function loadState(
     if (response.status === 401) return 'sesion-caducada';
     // La API responde 403 cuando la cuenta no tiene locales asignados.
     // Quien administra una organización sin paneles todavía puede prepararla.
-    if (response.status === 403)
+    if (response.status === 403) {
+      const administration = await loadAdministration();
       return {
         kind: 'sin-acceso',
-        canAdminister: typeof (await loadAdministration()) === 'object',
+        canAdminister: typeof administration === 'object',
+        canDeleteClients:
+          typeof administration === 'object' && administration.canDeleteClients,
       };
+    }
     if (!response.ok)
       return {
         kind: 'error',
@@ -60,7 +64,12 @@ async function loadState(
     const overview = (await response.json()) as DashboardOverview;
     return overview.venues.length
       ? { kind: 'listo', overview, loadedAt: Date.now() }
-      : { kind: 'sin-acceso', canAdminister: overview.canAdminister };
+      : {
+          kind: 'sin-acceso',
+          canAdminister: overview.canAdminister,
+          canDeleteClients: overview.canDeleteClients,
+          withoutSales: overview.withoutSales,
+        };
   } catch {
     return {
       kind: 'error',

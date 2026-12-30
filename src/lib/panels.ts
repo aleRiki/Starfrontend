@@ -9,6 +9,15 @@ export const PANELS = [
 
 export type PanelId = (typeof PANELS)[number]['id'];
 
+/** Sin estos datos, el panel no puede dar la cifra de un local. */
+export const NEEDS: Partial<
+  Record<PanelId, ReadonlyArray<'costos' | 'saldos'>>
+> = {
+  compras: ['costos'],
+  ganancia: ['costos'],
+  caja: ['costos', 'saldos'],
+};
+
 /** Lo que ve cada rol. La API aplica los mismos paneles a las cuentas de ese rol. */
 export const VIEWS = [
   { id: 'ceo', name: 'CEO', panels: PANELS.map(({ id }) => id) },

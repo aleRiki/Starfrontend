@@ -1,4 +1,8 @@
-import type { DashboardOverview, DashboardVenue } from './dashboard';
+import type {
+  DashboardOverview,
+  DashboardVenue,
+  MissingData,
+} from './dashboard';
 import { WEEKDAYS } from './weekday.ts';
 
 export type Period = DashboardOverview['period'];
@@ -97,6 +101,15 @@ export function selectVenues(
   const selected = venues.filter((venue) => venue.slug === slug);
   return selected.length ? selected : venues;
 }
+
+/** Los locales de los que ya llegó todo eso: los demás no suman un 0 falso. */
+export const withData = (
+  venues: DashboardVenue[],
+  ...needed: readonly MissingData[]
+) =>
+  venues.filter(
+    ({ missing }) => !needed.some((data) => missing?.includes(data)),
+  );
 
 export function totalsOf(venues: DashboardVenue[]) {
   const sum = (key: 'sales' | 'purchases' | 'tickets') =>

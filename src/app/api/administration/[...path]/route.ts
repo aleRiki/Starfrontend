@@ -41,6 +41,11 @@ const ROUTES: ReadonlyArray<{
     to: '/administration/invitations/$1/renew',
   },
   {
+    match: /^DELETE clients\/(\d+)$/,
+    to: '/administration/clients/$1',
+    fields: ['name'],
+  },
+  {
     match: /^DELETE invitations\/(\d+)$/,
     to: '/administration/invitations/$1',
   },

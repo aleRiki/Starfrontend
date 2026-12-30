@@ -486,6 +486,15 @@ dialog li a {
   color: #9a2f1c;
   font-weight: 700;
 }
+/* Datos que faltan: acompaña a las cifras, sin taparlas */
+.faltan {
+  padding: 12px clamp(20px, 4vw, 56px);
+  border-bottom: 1px solid #dcc48a;
+  background: #f8edcf;
+  color: #4d3a0c;
+  font-size: 15px;
+  line-height: 1.5;
+}
 /* Avisos: el color de cada uno es el del panel al que lleva */
 .avisos {
   display: grid;

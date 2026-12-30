@@ -1,18 +1,24 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { Administration } from '@/lib/administration';
-import type { AdministrationState } from '@/lib/load-administration';
+import type { Loaded } from '@/lib/load-administration';
 import { Landscape } from '../landscape';
 import { Stage } from '../panel-shell';
 
 /** Página de administración, o el motivo por el que no se muestra. */
-export function AdminPage({
+export function AdminPage<T extends object>({
   state,
+  forbidden = {
+    title: 'Esta página es para administradores',
+    detail:
+      'Si necesitas crear un local o invitar a alguien, pídeselo a quien administra tu organización.',
+  },
   children,
 }: {
-  state: AdministrationState;
-  children: (data: Administration) => React.ReactNode;
+  state: Loaded<T>;
+  /** Qué se explica a quien no puede entrar. */
+  forbidden?: { title: string; detail: string };
+  children: (data: T) => React.ReactNode;
 }) {
   if (typeof state === 'object')
     return (
@@ -43,11 +49,8 @@ export function AdminPage({
           </>
         ) : (
           <>
-            <h1>Esta página es para administradores</h1>
-            <p className="frase">
-              Si necesitas crear un local o invitar a alguien, pídeselo a quien
-              administra tu organización.
-            </p>
+            <h1>{forbidden.title}</h1>
+            <p className="frase">{forbidden.detail}</p>
           </>
         )}
       </div>

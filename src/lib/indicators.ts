@@ -1,6 +1,12 @@
 import { formatUYU, type DashboardVenue } from './dashboard.ts';
-import { cashOf, profitOf, totalsOf, type DaySummary } from './metrics.ts';
-import type { PanelId } from './panels.ts';
+import {
+  cashOf,
+  profitOf,
+  totalsOf,
+  withData,
+  type DaySummary,
+} from './metrics.ts';
+import { NEEDS, type PanelId } from './panels.ts';
 import { WEEKDAYS } from './weekday.ts';
 
 export interface Candle {
@@ -102,8 +108,12 @@ export function readingsOf(
   panels: readonly PanelId[],
 ) {
   const readings: Array<{ panel: PanelId; text: string }> = [];
+  const complete = (panel: PanelId) =>
+    withData(venues, ...(NEEDS[panel] ?? [])).length === venues.length;
   const add = (panel: PanelId, text: string) => {
-    if (panels.includes(panel)) readings.push({ panel, text });
+    // Con costos o saldos sin llegar, esas lecturas serían falsas.
+    if (panels.includes(panel) && complete(panel))
+      readings.push({ panel, text });
   };
   const { sales } = totalsOf(venues);
   if (!sales) return readings;

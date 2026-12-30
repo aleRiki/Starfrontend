@@ -20,6 +20,7 @@ export function goalsOf(venues: DashboardVenue[], panels: readonly PanelId[]) {
     const { goals } = venue;
     if (!goals) return { venue, goals: null };
     const { sales, purchases, personal } = profitOf([venue]);
+    const known = !venue.missing?.includes('costos');
     return {
       venue,
       goals: {
@@ -29,11 +30,17 @@ export function goalsOf(venues: DashboardVenue[], panels: readonly PanelId[]) {
         },
         ...(goals.purchasesPer100 !== undefined &&
           panels.includes('compras') && {
-            purchases: limit(share(purchases, sales), goals.purchasesPer100),
+            purchases: limit(
+              known ? share(purchases, sales) : null,
+              goals.purchasesPer100,
+            ),
           }),
         ...(goals.staffPer100 !== undefined &&
           panels.includes('ganancia') && {
-            staff: limit(share(personal, sales), goals.staffPer100),
+            staff: limit(
+              known ? share(personal, sales) : null,
+              goals.staffPer100,
+            ),
           }),
       },
     };
@@ -61,7 +68,7 @@ function venueAlerts(venue: DashboardVenue, month: string) {
     what: string;
     why: string;
   }> = [];
-  if (cash.shortOn)
+  if (cash.shortOn && !venue.missing?.includes('saldos'))
     alerts.push({
       kind: 'pagos',
       panel: 'caja',

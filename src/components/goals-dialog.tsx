@@ -86,15 +86,16 @@ function GoalsTable({ onEdit }: { onEdit?: (venueId: number) => void }) {
       {!met && <span className="solo"> (no cumple)</span>}
     </td>
   );
-  const limit = (item?: {
-    value: number | null;
-    limit: number;
-    met: boolean;
-  }) =>
+  const limit = (
+    venue: DashboardVenue,
+    item?: { value: number | null; limit: number; met: boolean },
+  ) =>
     item &&
     cell(
       item.value === null
-        ? 'Sin ventas'
+        ? venue.missing?.includes('costos')
+          ? 'Sin datos'
+          : 'Sin ventas'
         : `${formatUYU(item.value)} de ${formatUYU(item.limit)}`,
       item.met,
     );
@@ -133,8 +134,8 @@ function GoalsTable({ onEdit }: { onEdit?: (venueId: number) => void }) {
               {goals ? (
                 <>
                   {cell(`${goals.sales.value} %`, goals.sales.met)}
-                  {limit(goals.purchases)}
-                  {limit(goals.staff)}
+                  {limit(venue, goals.purchases)}
+                  {limit(venue, goals.staff)}
                 </>
               ) : (
                 <td colSpan={3}>Sin objetivos</td>

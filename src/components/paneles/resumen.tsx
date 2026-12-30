@@ -10,9 +10,10 @@ import {
   longDate,
   profitOf,
   salesByShift,
+  withData,
   type DaySummary,
 } from '@/lib/metrics';
-import { PANELS, type PanelId } from '@/lib/panels';
+import { NEEDS, PANELS, type PanelId } from '@/lib/panels';
 import { Analysis, useAnalysis } from '../analysis';
 import { Candles, Pie, Ring } from '../charts';
 import { Money, useMarks } from '../controls';
@@ -78,20 +79,22 @@ function cardsOf(
   const capacity = venues.map((venue) => venue.capacity);
   const interior = capacity.reduce((sum, item) => sum + item.interiorTables, 0);
   const terrace = capacity.reduce((sum, item) => sum + item.terraceTables, 0);
-  const { sales, purchases, result } = profitOf(venues);
-  const cash = cashOf(venues);
+  const totals = profitOf(venues);
+  const costed = profitOf(withData(venues, 'costos'));
+  const { purchases, result } = costed;
+  const cash = cashOf(withData(venues, 'saldos'));
   const goal = venues.every(({ goals }) => goals)
     ? venues.reduce((sum, { goals }) => sum + goals!.sales, 0)
     : 0;
-  const share = (amount: number) => (sales ? amount / sales : 0);
+  const share = (amount: number) => (costed.sales ? amount / costed.sales : 0);
   const per100 = (amount: number) =>
-    sales ? formatUYU(share(amount) * 100) : 'Sin ventas';
+    costed.sales ? formatUYU(share(amount) * 100) : 'Sin ventas';
   const open = days.filter((day) => day.sales).length;
-  return {
+  const cards: ReturnType<typeof cardsOf> = {
     ventas: goal
       ? [
-          sales / goal,
-          `${Math.round((sales / goal) * 100)} %`,
+          totals.sales / goal,
+          `${Math.round((totals.sales / goal) * 100)} %`,
           'del objetivo de ventas',
         ]
       : [open / days.length, `${open} días`, 'con ventas en el período'],
@@ -120,6 +123,10 @@ function cardsOf(
         : 'disponibles',
     ],
   };
+  for (const id of Object.keys(NEEDS) as PanelId[])
+    if (!withData(venues, ...NEEDS[id]!).length)
+      cards[id] = [0, 'Sin datos', 'todavía no han llegado'];
+  return cards;
 }
 
 export function OverviewPanel() {
@@ -131,8 +138,10 @@ export function OverviewPanel() {
   const best = days.find((day) => day.sales === max);
   const analysis = useAnalysis();
   const cards = cardsOf(venues, days);
-  const seesMoney = panels.some(({ id }) => id === 'ganancia');
-  const profit = profitOf(venues);
+  const costed = withData(venues, 'costos');
+  const seesMoney =
+    costed.length > 0 && panels.some(({ id }) => id === 'ganancia');
+  const profit = profitOf(costed);
 
   // Días por fila según el ancho, para que cada barra se pueda tocar con el dedo.
   const columns = {
@@ -243,7 +252,7 @@ export function OverviewPanel() {
                   ? `Se gastó ${formatUYU(-profit.result)} más de lo vendido`
                   : `De ${formatUYU(profit.sales)}`}
               </p>
-              <Pie rows={spendingOf(venues)} empty="Sin gastos" />
+              <Pie rows={spendingOf(costed)} empty="Sin gastos" />
             </>
           ) : (
             <>
